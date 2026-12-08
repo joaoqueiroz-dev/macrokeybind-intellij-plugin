@@ -1,0 +1,69 @@
+<idea-plugin>
+    <id>dev.joaoqueiroz.macrokeybind</id>
+    <name>MacroKeybind Mod Support</name>
+    <vendor>MacroKeybind Community</vendor>
+    <description><![CDATA[
+        Language support for Minecraft <b>Macro / Keybind Mod</b> (Mumfrey) scripts (<code>.mkb</code>),
+        supporting Minecraft <b>1.5.2</b>, <b>1.8</b>, and <b>1.12.2</b>.<br><br>
+        Features:
+        <ul>
+            <li>Syntax highlighting with customizable Color Settings page</li>
+            <li>Context-aware autocomplete for commands, environment variables, user variables, iterators, control keys, and parameters</li>
+            <li>Quick documentation (Ctrl+Q / hover) with signatures, examples, and supported MC versions</li>
+            <li>Version compatibility diagnostics (configurable per project for 1.5.2, 1.8, 1.12.2, or All)</li>
+            <li>Code folding, brace matching ($${ }$$, (), []), and comment toggling</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType
+                name="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.MacroFileType"
+                fieldName="INSTANCE"
+                language="MacroKeybind"
+                extensions="mkb"/>
+
+        <lang.parserDefinition
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.parser.MacroParserDefinition"/>
+
+        <lang.syntaxHighlighterFactory
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.highlight.MacroSyntaxHighlighterFactory"/>
+
+        <colorSettingsPage
+                implementation="dev.joaoqueiroz.macrokeybind.lang.highlight.MacroColorSettingsPage"/>
+
+        <annotator
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.highlight.MacroAnnotator"/>
+
+        <completion.contributor
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.completion.MacroCompletionContributor"/>
+
+        <lang.documentationProvider
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.docs.MacroDocumentationProvider"/>
+
+        <lang.commenter
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroCommenter"/>
+
+        <lang.braceMatcher
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroBraceMatcher"/>
+
+        <lang.foldingBuilder
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroFoldingBuilder"/>
+
+        <projectConfigurable
+                id="dev.joaoqueiroz.macrokeybind.settings"
+                displayName="MacroKeybind"
+                parentId="language"
+                instance="dev.joaoqueiroz.macrokeybind.settings.MacroSettingsConfigurable"/>
+    </extensions>
+</idea-plugin>

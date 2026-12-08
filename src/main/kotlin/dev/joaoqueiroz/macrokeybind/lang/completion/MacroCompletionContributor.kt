@@ -1,0 +1,277 @@
+package dev.joaoqueiroz.macrokeybind.lang.completion
+
+import com.intellij.codeInsight.completion.CompletionContributor
+import com.intellij.codeInsight.completion.CompletionParameters
+import com.intellij.codeInsight.completion.CompletionProvider
+import com.intellij.codeInsight.completion.CompletionResultSet
+import com.intellij.codeInsight.completion.CompletionType
+import com.intellij.codeInsight.completion.CompletionUtilCore
+import com.intellij.codeInsight.completion.InsertHandler
+import com.intellij.codeInsight.completion.PrioritizedLookupElement
+import com.intellij.codeInsight.lookup.LookupElement
+import com.intellij.codeInsight.lookup.LookupElementBuilder
+import com.intellij.icons.AllIcons
+import com.intellij.patterns.PlatformPatterns
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.ProcessingContext
+import dev.joaoqueiroz.macrokeybind.lang.MacroIcons
+import dev.joaoqueiroz.macrokeybind.lang.MacroLanguage
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroCommandSpec
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
+import dev.joaoqueiroz.macrokeybind.lang.model.TargetVersion
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroAssignment
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
+import dev.joaoqueiroz.macrokeybind.settings.MacroSettings
+
+class MacroCompletionContributor : CompletionContributor() {
+
+    init {
+        extend(
+            CompletionType.BASIC,
+            PlatformPatterns.psiElement().withLanguage(MacroLanguage),
+            MacroCompletionProvider()
+        )
+    }
+
+    private class MacroCompletionProvider : CompletionProvider<CompletionParameters>() {
+
+        override fun addCompletions(
+            parameters: CompletionParameters,
+            context: ProcessingContext,
+            result: CompletionResultSet
+        ) {
+            val position = parameters.position
+            val tt = position.node.elementType
+            if (tt == MacroTypes.LINE_COMMENT || tt == MacroTypes.BLOCK_COMMENT) return
+
+            val file = position.containingFile
+            val project = file.project
+            val targetVersion = MacroSettings.getInstance(project).targetVersion
+            val offset = parameters.offset
+            val docText = parameters.editor.document.charsSequence
+            val lineStart = findLineStart(docText, offset)
+            val linePrefix = docText.subSequence(lineStart, offset).toString()
+
+            // 1. Inside %...% variable expansion (works both outside and inside strings)
+            val varExpMatch = VAR_EXPANSION_PREFIX_REGEX.find(linePrefix)
+            if (varExpMatch != null) {
+                val prefix = varExpMatch.groupValues[1]
+                val expResult = result.withPrefixMatcher(prefix)
+                addEnvVarCompletions(expResult, targetVersion, appendClosingPercent = true)
+                addUserVarCompletions(expResult, file, appendClosingPercent = true)
+                return
+            }
+
+            // 2. Interactive parameters $$...
+            val paramMatch = PARAM_PREFIX_REGEX.find(linePrefix)
+            if (paramMatch != null) {
+                val prefix = paramMatch.groupValues[1]
+                val paramResult = result.withPrefixMatcher(prefix)
+                for (param in MacroRegistry.parameters) {
+                    val elem = LookupElementBuilder.create(param.token)
+                        .withPresentableText(param.token)
+                        .withTailText("  ${param.summary}", true)
+                        .withTypeText(MacroVersionSets.formatVersions(param.versions), true)
+                        .withIcon(AllIcons.Nodes.Parameter)
+                        .withInsertHandler { insertCtx, _ ->
+                            val start = insertCtx.startOffset
+                            val tail = insertCtx.tailOffset
+                            insertCtx.document.replaceString(start, tail, param.insertText)
+                            insertCtx.editor.caretModel.moveToOffset(start + param.insertText.length)
+                        }
+                    paramResult.addElement(elem)
+                }
+                return
+            }
+
+            // Do not suggest commands/keywords inside plain string literal text
+            if (tt == MacroTypes.STRING_TEXT || tt == MacroTypes.STRING_OPEN || tt == MacroTypes.STRING_ESCAPE) {
+                return
+            }
+
+            // 3. Inside FOREACH(<caret>) first argument -> iterators
+            val argList = PsiTreeUtil.getParentOfType(position, MacroArgumentList::class.java)
+            if (argList != null && isFirstArgument(argList, offset)) {
+                val parent = argList.parent
+                if (parent is MacroForBlock && parent.firstChild?.text?.equals("FOREACH", ignoreCase = true) == true) {
+                    for (iter in MacroRegistry.iterators) {
+                        val compatible = targetVersion.supports(iter.versions)
+                        val elem = LookupElementBuilder.create(iter.name)
+                            .withTailText("  ${iter.summary}", true)
+                            .withTypeText(MacroVersionSets.formatVersions(iter.versions), true)
+                            .withIcon(AllIcons.Nodes.Enum)
+                        result.addElement(PrioritizedLookupElement.withPriority(elem, if (compatible) 100.0 else 20.0))
+                    }
+                    return
+                }
+
+                if (parent is MacroCommandCall) {
+                    val cmdName = parent.commandName?.uppercase()
+                    if (cmdName in CONTROL_KEY_COMMANDS) {
+                        for (key in MacroRegistry.controlKeys) {
+                            val compatible = targetVersion.supports(key.versions)
+                            val elem = LookupElementBuilder.create(key.name)
+                                .withTailText("  ${key.summary}", true)
+                                .withTypeText(MacroVersionSets.formatVersions(key.versions), true)
+                                .withIcon(AllIcons.Actions.Forward)
+                            result.addElement(PrioritizedLookupElement.withPriority(elem, if (compatible) 100.0 else 20.0))
+                        }
+                        return
+                    }
+                }
+            }
+
+            // 4. General context: adjust prefix for @, #, & variables if typed
+            val varPrefixMatch = VAR_PREFIX_REGEX.find(linePrefix)
+            val activeResult = if (varPrefixMatch != null) {
+                result.withPrefixMatcher(varPrefixMatch.groupValues[1])
+            } else {
+                result
+            }
+
+            if (varPrefixMatch == null) {
+                addCommandCompletions(activeResult, targetVersion)
+                addEnvVarCompletions(activeResult, targetVersion, appendClosingPercent = false)
+            }
+            addUserVarCompletions(activeResult, file, appendClosingPercent = false)
+        }
+
+        private fun addCommandCompletions(result: CompletionResultSet, targetVersion: TargetVersion) {
+            for (cmd in MacroRegistry.commands) {
+                val compatible = targetVersion.supports(cmd.versions)
+                val versionLabel = MacroVersionSets.formatVersions(cmd.versions)
+                val builder = LookupElementBuilder.create(cmd.name)
+                    .withTailText("  ${cmd.signature}", true)
+                    .withTypeText(versionLabel, true)
+                    .withIcon(if (cmd.isControlFlow) AllIcons.Nodes.Method else MacroIcons.FILE)
+                    .withCaseSensitivity(false)
+                    .withInsertHandler(commandInsertHandler(cmd))
+                result.addElement(PrioritizedLookupElement.withPriority(builder, if (compatible) 90.0 else 10.0))
+            }
+        }
+
+        private fun commandInsertHandler(cmd: MacroCommandSpec): InsertHandler<LookupElement> = InsertHandler { ctx, _ ->
+            val needsParens = cmd.signature.contains("(")
+            if (!needsParens) return@InsertHandler
+
+            val doc = ctx.document
+            val tail = ctx.tailOffset
+            val nextChar = if (tail < doc.textLength) doc.charsSequence[tail] else null
+            if (nextChar != '(') {
+                doc.insertString(tail, "()")
+                ctx.editor.caretModel.moveToOffset(tail + 1)
+            } else {
+                ctx.editor.caretModel.moveToOffset(tail + 1)
+            }
+        }
+
+        private fun addEnvVarCompletions(
+            result: CompletionResultSet,
+            targetVersion: TargetVersion,
+            appendClosingPercent: Boolean
+        ) {
+            for (env in MacroRegistry.envVars) {
+                val compatible = targetVersion.supports(env.versions)
+                val builder = LookupElementBuilder.create(env.name)
+                    .withTailText("  (${env.type}) ${env.summary}", true)
+                    .withTypeText(MacroVersionSets.formatVersions(env.versions), true)
+                    .withIcon(AllIcons.Nodes.Constant)
+                    .withInsertHandler { ctx, _ ->
+                        if (appendClosingPercent) {
+                            ensureClosingPercent(ctx)
+                        }
+                    }
+                result.addElement(PrioritizedLookupElement.withPriority(builder, if (compatible) 70.0 else 5.0))
+            }
+        }
+
+        private fun addUserVarCompletions(
+            result: CompletionResultSet,
+            file: PsiFile,
+            appendClosingPercent: Boolean
+        ) {
+            val vars = collectUserVariables(file)
+            for (varName in vars) {
+                val isGlobal = varName.startsWith("@")
+                val builder = LookupElementBuilder.create(varName)
+                    .withTypeText(if (isGlobal) "global var" else "local var", true)
+                    .withIcon(if (isGlobal) AllIcons.Nodes.Field else AllIcons.Nodes.Variable)
+                    .withInsertHandler { ctx, _ ->
+                        if (appendClosingPercent) {
+                            ensureClosingPercent(ctx)
+                        }
+                    }
+                result.addElement(PrioritizedLookupElement.withPriority(builder, 80.0))
+            }
+        }
+
+        private fun ensureClosingPercent(ctx: com.intellij.codeInsight.completion.InsertionContext) {
+            val doc = ctx.document
+            val tail = ctx.tailOffset
+            val nextChar = if (tail < doc.textLength) doc.charsSequence[tail] else null
+            if (nextChar != '%') {
+                doc.insertString(tail, "%")
+                ctx.editor.caretModel.moveToOffset(tail + 1)
+            } else {
+                ctx.editor.caretModel.moveToOffset(tail + 1)
+            }
+        }
+
+        private fun collectUserVariables(file: PsiFile): Set<String> {
+            val result = linkedSetOf<String>()
+            val dummy = CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED
+
+            fun visit(el: PsiElement) {
+                val tt = el.node.elementType
+                val text = el.text
+                if (!text.contains(dummy)) {
+                    when (tt) {
+                        MacroTypes.GLOBAL_VAR, MacroTypes.LOCAL_VAR -> result.add(text)
+                        MacroTypes.IDENTIFIER -> {
+                            val parent = el.parent
+                            if (parent?.node?.elementType == MacroTypes.VARIABLE_REF && parent.parent is MacroAssignment) {
+                                result.add(text)
+                            }
+                        }
+                    }
+                }
+                var child = el.firstChild
+                while (child != null) {
+                    visit(child)
+                    child = child.nextSibling
+                }
+            }
+
+            visit(file)
+            return result
+        }
+
+        private fun isFirstArgument(argList: MacroArgumentList, offset: Int): Boolean {
+            val start = argList.textRange.startOffset
+            if (offset <= start) return false
+            val textBefore = argList.containingFile.text.substring(start, minOf(offset, argList.containingFile.textLength))
+            return !textBefore.contains(',')
+        }
+
+        private fun findLineStart(chars: CharSequence, offset: Int): Int {
+            var i = offset - 1
+            while (i >= 0 && chars[i] != '\n' && chars[i] != '\r') {
+                i--
+            }
+            return i + 1
+        }
+    }
+
+    companion object {
+        private val VAR_EXPANSION_PREFIX_REGEX = Regex("""%([@#&]?[A-Za-z0-9_]*)$""")
+        private val PARAM_PREFIX_REGEX = Regex("""(\$\$[?a-zA-Z0-9_!:\[\]<]*)$""")
+        private val VAR_PREFIX_REGEX = Regex("""([@#&]+[A-Za-z0-9_]*)$""")
+        private val CONTROL_KEY_COMMANDS = setOf("KEY", "KEYDOWN", "KEYUP", "TOGGLEKEY")
+    }
+}
