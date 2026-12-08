@@ -1,0 +1,36 @@
+// Exemplo de script AutoFarm para Macro / Keybind Mod (.mkb)
+/* Compatível com Minecraft 1.5.2, 1.8 e 1.12.2 */
+$${
+    $$<helper.mkb>
+
+    TOGGLE(@autofarm)
+    IF(!@autofarm)
+        LOG("&c[AutoFarm] Desativado.")
+        STOP()
+    ENDIF
+
+    LOG("&a[AutoFarm] Ativado por %PLAYER% em %XPOS%, %YPOS%, %ZPOS%")
+    #slot = 1
+
+    DO
+        IF(HEALTH < 8)
+            ECHO("/home")
+            LOG("&e[AutoFarm] HP baixo (%HEALTH%) - voltando para home!")
+            WAIT(500ms)
+            BREAK
+        ENDIF
+
+        SLOT(%#slot%)
+        KEY(attack)
+        WAIT(250ms)
+
+        FOREACH(effects)
+            IF(%EFFECT% == "Hunger")
+                GETSLOT("cooked_beef", #foodSlot, 9)
+                IF(#foodSlot >= 0)
+                    SLOTCLICK(%#foodSlot%, 0, true)
+                ENDIF
+            ENDIF
+        NEXT
+    WHILE(@autofarm)
+}$$
