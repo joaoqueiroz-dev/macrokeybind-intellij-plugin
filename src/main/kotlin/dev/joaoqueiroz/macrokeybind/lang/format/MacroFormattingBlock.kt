@@ -13,6 +13,7 @@ import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.psi.formatter.common.AbstractBlock
 import com.intellij.psi.tree.IElementType
 import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
+import dev.joaoqueiroz.macrokeybind.lang.parser.MacroParserDefinition
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 
 class MacroFormattingBlock(
@@ -140,6 +141,16 @@ class MacroFormattingBlock(
             }
         }
 
+        // Break line between consecutive statements on the same line (even without ';')
+        if (myNode.elementType == MacroParserDefinition.FILE ||
+            myNode.elementType == MacroTypes.SCRIPT_BLOCK ||
+            myNode.elementType in BLOCK_ELEMENT_TYPES
+        ) {
+            if (t1 in STATEMENT_ELEMENT_TYPES && t2 in STATEMENT_ELEMENT_TYPES) {
+                return Spacing.createSpacing(0, 0, 1, true, 1)
+            }
+        }
+
         // Parentheses spacing
         if (t1 == MacroTypes.LPAREN) {
             return Spacing.createSpacing(0, 0, 0, true, 1)
@@ -233,6 +244,15 @@ class MacroFormattingBlock(
             MacroTypes.DO_BLOCK,
             MacroTypes.FOR_BLOCK,
             MacroTypes.UNSAFE_BLOCK
+        )
+        private val STATEMENT_ELEMENT_TYPES: Set<IElementType> = setOf(
+            MacroTypes.COMMAND_CALL,
+            MacroTypes.ASSIGNMENT,
+            MacroTypes.IF_BLOCK,
+            MacroTypes.DO_BLOCK,
+            MacroTypes.FOR_BLOCK,
+            MacroTypes.UNSAFE_BLOCK,
+            MacroTypes.FILE_INCLUDE
         )
         private val UNARY_PREDECESSORS: Set<IElementType> = setOf(
             MacroTypes.LPAREN,

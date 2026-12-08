@@ -213,4 +213,29 @@ class MacroFormatterTest : BasePlatformTestCase() {
         }
         myFixture.checkResult(expected)
     }
+
+    fun `test reformat consecutive commands on same line without semicolon`() {
+        val input = """
+            $${'$'}{
+            do(200);
+            look(, 71)          pick(Cana de Açucar);
+            loop;
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        val expected = """
+            $${'$'}{
+                do(200);
+                    look(, 71)
+                    pick(Cana de Açucar);
+                loop;
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        myFixture.configureByText("consecutive_cmds.txt", input)
+        WriteCommandAction.runWriteCommandAction(project) {
+            CodeStyleManager.getInstance(project).reformat(myFixture.file)
+        }
+        myFixture.checkResult(expected)
+    }
 }
