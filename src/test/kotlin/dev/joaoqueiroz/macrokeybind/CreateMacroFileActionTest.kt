@@ -10,6 +10,7 @@ import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.util.FileContentUtilCore
 import dev.joaoqueiroz.macrokeybind.actions.CreateMacroFileAction
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroFile
 
@@ -55,6 +56,35 @@ class CreateMacroFileActionTest : BasePlatformTestCase() {
         assertNoHighlightErrors(chat)
     }
 
+    fun `test creates valid txt files from all internal templates`() {
+        val vDir = myFixture.tempDirFixture.findOrCreateDir("scripts")
+        val psiDir: PsiDirectory = PsiManager.getInstance(project).findDirectory(vDir)!!
+        val templateManager = FileTemplateManager.getInstance(project)
+
+        val basic = createFromTemplate(psiDir, "basic_txt", templateManager.getInternalTemplate("MacroKeybind Script.txt"))
+        assertTrue(
+            "Expected MacroFile for ${basic.name}, got ${basic::class.simpleName}, fileType=${basic.virtualFile.fileType}, text=${basic.text}",
+            basic is MacroFile
+        )
+        assertEquals("basic_txt.txt", basic.name)
+        assertTrue(basic.text.contains("\$\${"))
+        assertTrue(basic.text.contains("}\$\$"))
+        assertNoHighlightErrors(basic)
+
+        val toggle = createFromTemplate(psiDir, "AutoFarm", templateManager.getInternalTemplate("MacroKeybind Toggle Loop.txt"))
+        assertTrue(toggle is MacroFile)
+        assertEquals("AutoFarm.txt", toggle.name)
+        assertTrue(toggle.text.contains("TOGGLE(@autofarm)"))
+        assertTrue(toggle.text.contains("WHILE(@autofarm)"))
+        assertNoHighlightErrors(toggle)
+
+        val chat = createFromTemplate(psiDir, "chat_watcher_txt", templateManager.getInternalTemplate("MacroKeybind Chat Event.txt"))
+        assertTrue(chat is MacroFile)
+        assertEquals("chat_watcher_txt.txt", chat.name)
+        assertTrue(chat.text.contains("IFMATCHES(%CHATCLEAN%"))
+        assertNoHighlightErrors(chat)
+    }
+
     private fun createFromTemplate(
         dir: PsiDirectory,
         name: String,
@@ -65,6 +95,11 @@ class CreateMacroFileActionTest : BasePlatformTestCase() {
             created = CreateFileFromTemplateAction.createFileFromTemplate(name, template, dir, null, false)
         }
         assertNotNull("Failed to create file $name from template ${template.name}", created)
+        val vFile = created!!.virtualFile
+        if (vFile.name.endsWith(".txt", ignoreCase = true)) {
+            FileContentUtilCore.reparseFiles(vFile)
+            return PsiManager.getInstance(project).findFile(vFile)!!
+        }
         return created!!
     }
 

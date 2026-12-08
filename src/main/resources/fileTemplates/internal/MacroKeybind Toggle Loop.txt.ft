@@ -1,0 +1,15 @@
+#set( $D = '$' )
+#set( $VAR = $NAME.toLowerCase().replaceAll("[^a-z0-9_]", "_") )
+// ${NAME}.txt
+${D}${D}{
+    TOGGLE(@${VAR})
+    IF(!@${VAR})
+        LOG("&c[${NAME}] Stopped.")
+        STOP()
+    ENDIF
+
+    LOG("&a[${NAME}] Started.")
+    DO
+        WAIT(500ms)
+    WHILE(@${VAR})
+}${D}${D}

@@ -3,15 +3,15 @@
     <name>MacroKeybind Mod Support</name>
     <vendor>MacroKeybind Community</vendor>
     <description><![CDATA[
-        Language support for Minecraft <b>Macro / Keybind Mod</b> (Mumfrey) scripts (<code>.mkb</code>),
+        Language support for Minecraft <b>Macro / Keybind Mod</b> (Mumfrey) scripts (<code>.txt</code> and <code>.mkb</code>),
         supporting Minecraft <b>1.5.2</b>, <b>1.8</b>, and <b>1.12.2</b>.<br><br>
         Features:
         <ul>
-            <li>Syntax highlighting with customizable Color Settings page</li>
-            <li>Context-aware autocomplete for commands, environment variables, user variables, iterators, control keys, and parameters</li>
-            <li>Quick documentation (Ctrl+Q / hover) with signatures, examples, and supported MC versions</li>
-            <li>Version compatibility diagnostics (configurable per project for 1.5.2, 1.8, 1.12.2, or All)</li>
-            <li>Code folding, brace matching ($${ }$$, (), []), and comment toggling</li>
+            <li>Automatic detection for <code>.txt</code> scripts (via <code>$${</code> delimiters or <code>macros/</code> folder) plus manual toggle in the context menu, keeping full <code>.mkb</code> support</li>
+            <li>Syntax highlighting and inline Minecraft chat color &amp; formatting rendering (<code>&amp;0</code>–<code>&amp;f</code>, <code>§0</code>–<code>§f</code>, <code>&amp;l</code>, <code>&amp;o</code>, <code>&amp;n</code>, <code>&amp;m</code>, <code>&amp;r</code>)</li>
+            <li>Context-aware autocomplete for commands, environment variables, user variables, iterators, control keys, parameters, and color codes</li>
+            <li>Quick documentation (Ctrl+Q / hover) with signatures, examples, supported MC versions, and Minecraft chat preview</li>
+            <li>Auto-formatting, smart indentation, code folding, brace matching ($${ }$$, (), []), and version compatibility diagnostics</li>
         </ul>
     ]]></description>
 
@@ -24,6 +24,9 @@
                 fieldName="INSTANCE"
                 language="MacroKeybind"
                 extensions="mkb"/>
+
+        <fileTypeOverrider
+                implementation="dev.joaoqueiroz.macrokeybind.lang.MacroTxtFileTypeOverrider"/>
 
         <lang.parserDefinition
                 language="MacroKeybind"
@@ -76,6 +79,9 @@
                 parentId="language"
                 instance="dev.joaoqueiroz.macrokeybind.settings.MacroSettingsConfigurable"/>
 
+        <internalFileTemplate name="MacroKeybind Script.txt"/>
+        <internalFileTemplate name="MacroKeybind Toggle Loop.txt"/>
+        <internalFileTemplate name="MacroKeybind Chat Event.txt"/>
         <internalFileTemplate name="MacroKeybind Script.mkb"/>
         <internalFileTemplate name="MacroKeybind Toggle Loop.mkb"/>
         <internalFileTemplate name="MacroKeybind Chat Event.mkb"/>
@@ -85,8 +91,16 @@
         <action id="dev.joaoqueiroz.macrokeybind.actions.CreateMacroFileAction"
                 class="dev.joaoqueiroz.macrokeybind.actions.CreateMacroFileAction"
                 text="MacroKeybind Script"
-                description="Create a new Minecraft Macro/Keybind Mod (.mkb) script">
+                description="Create a new Minecraft Macro/Keybind Mod (.txt / .mkb) script">
             <add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFile"/>
+        </action>
+
+        <action id="dev.joaoqueiroz.macrokeybind.actions.ToggleMacroTxtAction"
+                class="dev.joaoqueiroz.macrokeybind.actions.ToggleMacroTxtAction"
+                text="Treat as MacroKeybind Script"
+                description="Toggle MacroKeybind language support for this .txt file">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
         </action>
     </actions>
 </idea-plugin>
