@@ -65,5 +65,18 @@
                 displayName="MacroKeybind"
                 parentId="language"
                 instance="dev.joaoqueiroz.macrokeybind.settings.MacroSettingsConfigurable"/>
+
+        <internalFileTemplate name="MacroKeybind Script.mkb"/>
+        <internalFileTemplate name="MacroKeybind Toggle Loop.mkb"/>
+        <internalFileTemplate name="MacroKeybind Chat Event.mkb"/>
     </extensions>
+
+    <actions>
+        <action id="dev.joaoqueiroz.macrokeybind.actions.CreateMacroFileAction"
+                class="dev.joaoqueiroz.macrokeybind.actions.CreateMacroFileAction"
+                text="MacroKeybind Script"
+                description="Create a new Minecraft Macro/Keybind Mod (.mkb) script">
+            <add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFile"/>
+        </action>
+    </actions>
 </idea-plugin>

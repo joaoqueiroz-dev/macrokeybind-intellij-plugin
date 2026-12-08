@@ -1,0 +1,7 @@
+#set( $D = '$' )
+// ${NAME}.mkb
+${D}${D}{
+    IFMATCHES(%CHATCLEAN%, "^\\[Server\\] (.+)", &msg, 1)
+        LOG("&b[Match] %&msg%")
+    ENDIF
+}${D}${D}
