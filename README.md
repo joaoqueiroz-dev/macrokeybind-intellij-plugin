@@ -1,22 +1,25 @@
 # MacroKeybind Mod Support (IntelliJ IDEA)
 
-Plugin para **IntelliJ IDEA** (e demais IDEs JetBrains) com suporte completo à linguagem de scripts do **Macro / Keybind Mod** (Mumfrey) para Minecraft **1.5.2**, **1.8** e **1.12.2**, usando a extensão `.mkb`.
+Plugin para **IntelliJ IDEA** (e demais IDEs JetBrains) com suporte completo à linguagem de scripts do **Macro / Keybind Mod** (Mumfrey) para Minecraft **1.5.2**, **1.8** e **1.12.2**, compatível com arquivos **`.txt`** (usados diretamente pelo mod no Minecraft) e **`.mkb`**.
 
 ## Recursos incluídos
 
-- **Suporte à extensão `.mkb`** com ícone dedicado e configurações em *Settings → Editor → Color Scheme → MacroKeybind*.
-- **Syntax Highlighting** para delimitadores `$${ }$$`, palavras de controle (`IF`/`ENDIF`, `DO`/`LOOP`, `FOR`/`NEXT`, `FOREACH`, `UNSAFE`), comandos nativos, variáveis globais (`@`, `@#`, `@&`), locais (`#`, `&`), variáveis de ambiente (`HEALTH`, `XPOS`, `CHATCLEAN`, etc.), expansões `%VAR%`, parâmetros (`$$?`, `$$i`, `$$u`, `$$[nome]`), includes `$$<arquivo.mkb>`, durações (`500ms`, `2t`, `1s`) e comentários (`//`, `/* ... */`).
-- **Autocomplete contextual**:
+- **Suporte nativo a `.txt` e `.mkb`:**
+  - **Detecção automática de `.txt`:** arquivos `.txt` que contenham `$${` ou estejam dentro de uma pasta `macros/` (ex.: `.minecraft/liteconfig/common/macros/`) são reconhecidos automaticamente como scripts MacroKeybind, sem afetar arquivos `.txt` comuns do projeto.
+  - **Alternância manual:** clique com o botão direito em qualquer `.txt` (no editor ou na árvore de arquivos) e escolha **Treat as MacroKeybind Script** / **Reset to Plain Text (.txt)**.
+  - **Menu New → MacroKeybind Script:** cria novos scripts `.txt` (ou `.mkb`) prontos a partir de templates (*Macro script*, *Toggle loop macro*, *Chat event macro*).
+- **Syntax Highlighting & Cores do Minecraft:**
+  - Destaque configurável em *Settings → Editor → Color Scheme → MacroKeybind*.
+  - Colorização inline de códigos de cor e formatação do Minecraft (`&0`–`&f`, `§0`–`§f`, `&l`, `&o`, `&n`, `&m`, `&k`, `&r`) dentro de strings e argumentos sem aspas em comandos como `LOG(...)` e `ECHO(...)`.
+  - Preview estilo chat do Minecraft ao passar o cursor (`Ctrl+Q`) sobre textos coloridos.
+- **Autocomplete contextual:**
   - Comandos e estruturas de controle com assinatura, versão mínima e inserção automática de `()`.
   - Variáveis de ambiente e variáveis declaradas no arquivo (inclusive dentro de `%...%` e strings como `"%HEA..."`).
-  - Iteradores dentro de `FOREACH(...)` (`players`, `effects`, `enchants`, `controls`, `running`, etc.).
-  - Controles dentro de `KEY(...)` / `KEYDOWN(...)` / `KEYUP(...)` (`forward`, `attack`, `use`, `swapHands`, etc.).
-  - Parâmetros interativos ao digitar `$$`.
-- **Documentação rápida (`Ctrl+Q` / hover)** com assinatura, categoria, versões suportadas e exemplo de uso.
-- **Validação de blocos e compatibilidade de versão**:
-  - Detecta blocos abertos sem fechamento (`IF` sem `ENDIF`, `DO` sem `LOOP`/`WHILE`/`UNTIL`, `FOR` sem `NEXT`, `UNSAFE` sem `ENDUNSAFE`) e fechamentos órfãos.
-  - Em *Settings → Languages & Frameworks → MacroKeybind*, escolha a versão alvo (**All**, **1.5.2**, **1.8** ou **1.12.2**) para receber avisos caso use comandos/variáveis indisponíveis naquela versão (ex.: `OFFHANDITEM` ou `TOAST` em 1.5.2/1.8, ou `TEXTUREPACK` em 1.8/1.12.2).
-- **Ergonomia de editor**: comentário rápido (`Ctrl+/`), pareamento de `$${ }$$`, `()`, `[]` e *code folding*.
+  - Códigos de cor ao digitar `&` ou `§` (com quadradinho colorido), iteradores em `FOREACH(...)`, controles em `KEY`/`KEYDOWN(...)` e parâmetros `$$`.
+- **Auto-formatação e Code Style (`Ctrl+Alt+L`):**
+  - Indentação automática de blocos (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), quebra automática de linhas após `;` e configuração em *Settings → Editor → Code Style → MacroKeybind*.
+- **Documentação rápida (`Ctrl+Q`) e validação de versão:**
+  - Em *Settings → Languages & Frameworks → MacroKeybind*, configure a versão alvo (**All**, **1.5.2**, **1.8** ou **1.12.2**), visualização de cores do Minecraft e detecção automática de `.txt`.
 
 ## Como executar e testar
 
