@@ -12,6 +12,7 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.psi.formatter.common.AbstractBlock
 import com.intellij.psi.tree.IElementType
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 
 class MacroFormattingBlock(
@@ -96,15 +97,47 @@ class MacroFormattingBlock(
         val t1 = n1.elementType
         val t2 = n2.elementType
 
-        if (t1 == MacroTypes.LINE_COMMENT || t1 == MacroTypes.BLOCK_COMMENT ||
-            t2 == MacroTypes.LINE_COMMENT || t2 == MacroTypes.BLOCK_COMMENT
-        ) {
+        if (isComment(t1) || isComment(t2)) {
             return null
         }
 
-        // Command/keyword followed by argument list: ECHO(...), IF(...)
+        // Command/keyword followed by argument list: ECHO(...) vs bare ECHO hello
         if ((t1 == MacroTypes.IDENTIFIER || t1 == MacroTypes.CONTROL_KEYWORD) && t2 == MacroTypes.ARGUMENT_LIST) {
+            return if (n2.firstChildNode?.elementType == MacroTypes.LPAREN) {
+                Spacing.createSpacing(0, 0, 0, false, 0)
+            } else {
+                Spacing.createSpacing(1, 1, 0, false, 0)
+            }
+        }
+
+        // Semicolon statement separators: attach ';' to previous token and break line after ';'
+        if (t2 == MacroTypes.SEMICOLON) {
             return Spacing.createSpacing(0, 0, 0, false, 0)
+        }
+        if (t1 == MacroTypes.SEMICOLON) {
+            return Spacing.createSpacing(0, 0, 1, true, 1)
+        }
+
+        // Script block delimiters $${ ... }$$
+        if (myNode.elementType == MacroTypes.SCRIPT_BLOCK) {
+            if (t1 == MacroTypes.SCRIPT_OPEN && t2 != MacroTypes.SCRIPT_CLOSE) {
+                return Spacing.createSpacing(0, 0, 1, true, 1)
+            }
+            if (t2 == MacroTypes.SCRIPT_CLOSE && t1 != MacroTypes.SCRIPT_OPEN) {
+                return Spacing.createSpacing(0, 0, 1, true, 1)
+            }
+        }
+
+        // Control flow block structure line breaks (IF/DO/FOR/UNSAFE)
+        if (myNode.elementType in BLOCK_ELEMENT_TYPES) {
+            if ((t1 == MacroTypes.CONTROL_KEYWORD || t1 == MacroTypes.ARGUMENT_LIST) &&
+                t2 != MacroTypes.ARGUMENT_LIST
+            ) {
+                return Spacing.createSpacing(0, 0, 1, true, 1)
+            }
+            if (t2 == MacroTypes.CONTROL_KEYWORD) {
+                return Spacing.createSpacing(0, 0, 1, true, 1)
+            }
         }
 
         // Parentheses spacing
@@ -122,12 +155,17 @@ class MacroFormattingBlock(
             return Spacing.createSpacing(0, 0, 0, false, 0)
         }
 
-        // Comma and semicolon spacing
-        if (t2 == MacroTypes.COMMA || t2 == MacroTypes.SEMICOLON) {
+        // Comma spacing
+        if (t2 == MacroTypes.COMMA) {
             return Spacing.createSpacing(0, 0, 0, false, 0)
         }
-        if (t1 == MacroTypes.COMMA || t1 == MacroTypes.SEMICOLON) {
+        if (t1 == MacroTypes.COMMA) {
             return Spacing.createSpacing(1, 1, 0, true, 0)
+        }
+
+        // Preserve prose punctuation inside unquoted text/log commands (e.g. LOG(&a[AutoFarm]! 10/20))
+        if (isUnquotedColorArgList(myNode)) {
+            return null
         }
 
         // Operators (unary-aware)
@@ -149,6 +187,33 @@ class MacroFormattingBlock(
         return null
     }
 
+    private fun isComment(tt: IElementType): Boolean =
+        tt == MacroTypes.LINE_COMMENT || tt == MacroTypes.BLOCK_COMMENT
+
+    private fun isUnquotedColorArgList(node: ASTNode): Boolean {
+        if (node.elementType != MacroTypes.ARGUMENT_LIST) return false
+        val cmdNode = node.treeParent ?: return false
+        if (cmdNode.elementType != MacroTypes.COMMAND_CALL) return false
+        val cmdName = cmdNode.firstChildNode?.text?.uppercase() ?: return false
+        if (cmdName !in MinecraftColors.COLOR_TEXT_COMMANDS) return false
+
+        var child = node.firstChildNode
+        while (child != null) {
+            val tt = child.elementType
+            if (tt != MacroTypes.LPAREN &&
+                tt != MacroTypes.RPAREN &&
+                tt != MacroTypes.COMMA &&
+                tt != MacroTypes.STRING_LITERAL &&
+                tt != TokenType.WHITE_SPACE &&
+                tt != MacroTypes.NEWLINE
+            ) {
+                return MinecraftColors.containsColorCode(node.text)
+            }
+            child = child.treeNext
+        }
+        return false
+    }
+
     private fun isUnaryOperator(node: ASTNode): Boolean {
         val text = node.text
         if (text == "!") return true
@@ -163,6 +228,12 @@ class MacroFormattingBlock(
     }
 
     companion object {
+        private val BLOCK_ELEMENT_TYPES: Set<IElementType> = setOf(
+            MacroTypes.IF_BLOCK,
+            MacroTypes.DO_BLOCK,
+            MacroTypes.FOR_BLOCK,
+            MacroTypes.UNSAFE_BLOCK
+        )
         private val UNARY_PREDECESSORS: Set<IElementType> = setOf(
             MacroTypes.LPAREN,
             MacroTypes.COMMA,

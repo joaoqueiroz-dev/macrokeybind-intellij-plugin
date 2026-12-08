@@ -148,4 +148,69 @@ class MacroFormatterTest : BasePlatformTestCase() {
             indentOptions.INDENT_SIZE = originalIndent
         }
     }
+
+    fun `test reformat semicolon separated single line script`() {
+        val singleLine = "\$\${IF(HEALTH<10);ECHO(\"/heal\");WAIT(500ms);ENDIF}\$\$"
+        val expected = """
+            $${'$'}{
+                IF(HEALTH < 10);
+                    ECHO("/heal");
+                    WAIT(500ms);
+                ENDIF
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        myFixture.configureByText("semicolon_single.mkb", singleLine)
+        WriteCommandAction.runWriteCommandAction(project) {
+            CodeStyleManager.getInstance(project).reformat(myFixture.file)
+        }
+        myFixture.checkResult(expected)
+    }
+
+    fun `test reformat multiple statements with semicolons else and loops`() {
+        val input = "\$\${#a=1;#b=2;IF(HEALTH<10);ECHO(\"/heal\");ELSE;LOG(&cNo);ENDIF;DO(3);KEY(attack);WAIT(200ms);LOOP;}\$\$"
+        val expected = """
+            $${'$'}{
+                #a = 1;
+                #b = 2;
+                IF(HEALTH < 10);
+                    ECHO("/heal");
+                ELSE;
+                    LOG(&cNo);
+                ENDIF;
+                DO(3);
+                    KEY(attack);
+                    WAIT(200ms);
+                LOOP;
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        myFixture.configureByText("semicolon_multi.mkb", input)
+        WriteCommandAction.runWriteCommandAction(project) {
+            CodeStyleManager.getInstance(project).reformat(myFixture.file)
+        }
+        myFixture.checkResult(expected)
+    }
+
+    fun `test reformat preserves bare commands and unquoted log prose`() {
+        val input = """
+            $${'$'}{
+            ECHO hello
+            LOG(&a[AutoFarm]! &fHP: 10/20)
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        val expected = """
+            $${'$'}{
+                ECHO hello
+                LOG(&a[AutoFarm]! &fHP: 10/20)
+            }${'$'}${'$'}
+        """.trimIndent()
+
+        myFixture.configureByText("bare_and_prose.mkb", input)
+        WriteCommandAction.runWriteCommandAction(project) {
+            CodeStyleManager.getInstance(project).reformat(myFixture.file)
+        }
+        myFixture.checkResult(expected)
+    }
 }
