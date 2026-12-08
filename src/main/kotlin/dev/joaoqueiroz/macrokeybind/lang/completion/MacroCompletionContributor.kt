@@ -16,16 +16,19 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.ProcessingContext
+import com.intellij.util.ui.ColorIcon
 import dev.joaoqueiroz.macrokeybind.lang.MacroIcons
 import dev.joaoqueiroz.macrokeybind.lang.MacroLanguage
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroCommandSpec
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
 import dev.joaoqueiroz.macrokeybind.lang.model.TargetVersion
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroAssignment
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroStringLiteral
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 import dev.joaoqueiroz.macrokeybind.settings.MacroSettings
 
@@ -88,6 +91,31 @@ class MacroCompletionContributor : CompletionContributor() {
                     paramResult.addElement(elem)
                 }
                 return
+            }
+
+            // 2b. Minecraft color & formatting codes (&a, §c, &l...) inside strings
+            val inString = tt == MacroTypes.STRING_TEXT ||
+                tt == MacroTypes.STRING_OPEN ||
+                tt == MacroTypes.STRING_ESCAPE ||
+                PsiTreeUtil.getParentOfType(position, MacroStringLiteral::class.java, false) != null
+            if (inString) {
+                val colorMatch = COLOR_CODE_PREFIX_REGEX.find(linePrefix)
+                if (colorMatch != null) {
+                    val prefix = colorMatch.groupValues[1]
+                    val sigil = prefix[0]
+                    val colorResult = result.withPrefixMatcher(prefix)
+                    MinecraftColors.allCodes.forEachIndexed { index, spec ->
+                        val token = "$sigil${spec.code}"
+                        val icon = spec.previewColor?.let { ColorIcon(12, it) } ?: AllIcons.Actions.Edit
+                        val elem = LookupElementBuilder.create(token)
+                            .withPresentableText(token)
+                            .withTailText("  ${spec.name}", true)
+                            .withTypeText(spec.hex ?: "format", true)
+                            .withIcon(icon)
+                        colorResult.addElement(PrioritizedLookupElement.withPriority(elem, 100.0 - index))
+                    }
+                    return
+                }
             }
 
             // Do not suggest commands/keywords inside plain string literal text
@@ -271,6 +299,7 @@ class MacroCompletionContributor : CompletionContributor() {
     companion object {
         private val VAR_EXPANSION_PREFIX_REGEX = Regex("""%([@#&]?[A-Za-z0-9_]*)$""")
         private val PARAM_PREFIX_REGEX = Regex("""(\$\$[?a-zA-Z0-9_!:\[\]<]*)$""")
+        private val COLOR_CODE_PREFIX_REGEX = Regex("""([&§][0-9a-fk-orA-FK-OR]?)$""")
         private val VAR_PREFIX_REGEX = Regex("""([@#&]+[A-Za-z0-9_]*)$""")
         private val CONTROL_KEY_COMMANDS = setOf("KEY", "KEYDOWN", "KEYUP", "TOGGLEKEY")
     }

@@ -16,7 +16,8 @@ class MacroSettings : PersistentStateComponent<MacroSettings.State> {
 
     data class State(
         var targetVersion: TargetVersion = TargetVersion.ALL,
-        var warnUnknownCommands: Boolean = true
+        var warnUnknownCommands: Boolean = true,
+        var renderMinecraftColors: Boolean = true
     )
 
     private var myState = State()
@@ -37,6 +38,12 @@ class MacroSettings : PersistentStateComponent<MacroSettings.State> {
         get() = myState.warnUnknownCommands
         set(value) {
             myState.warnUnknownCommands = value
+        }
+
+    var renderMinecraftColors: Boolean
+        get() = myState.renderMinecraftColors
+        set(value) {
+            myState.renderMinecraftColors = value
         }
 
     companion object {

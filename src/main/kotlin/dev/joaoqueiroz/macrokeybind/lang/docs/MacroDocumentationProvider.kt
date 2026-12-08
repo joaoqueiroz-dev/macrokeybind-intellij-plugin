@@ -11,9 +11,11 @@ import dev.joaoqueiroz.macrokeybind.lang.model.MacroIteratorSpec
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroParameterSpec
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroStringLiteral
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 
 class MacroDocumentationProvider : AbstractDocumentationProvider() {
@@ -27,6 +29,7 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
             is DocTarget.ControlKey -> "Control '${doc.spec.name}' â€” ${doc.spec.summary}"
             is DocTarget.Parameter -> "${doc.spec.token} â€” ${doc.spec.summary}"
             is DocTarget.UserVar -> "${doc.name} (${doc.scope} ${doc.typeName})"
+            is DocTarget.ColoredString -> "Minecraft Chat Preview"
             null -> null
         }
     }
@@ -40,6 +43,7 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
             is DocTarget.ControlKey -> formatControlKeyDoc(doc.spec)
             is DocTarget.Parameter -> formatParameterDoc(doc.spec)
             is DocTarget.UserVar -> formatUserVarDoc(doc.name, doc.scope, doc.typeName)
+            is DocTarget.ColoredString -> formatChatPreviewDoc(doc.rawText)
             null -> null
         }
     }
@@ -84,6 +88,19 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
             MacroTypes.PARAMETER, MacroTypes.FILE_INCLUDE -> {
                 MacroRegistry.findParameter(text)?.let { return DocTarget.Parameter(it) }
             }
+
+            MacroTypes.STRING_TEXT,
+            MacroTypes.STRING_OPEN,
+            MacroTypes.STRING_CLOSE,
+            MacroTypes.STRING_ESCAPE -> {
+                val literal = PsiTreeUtil.getParentOfType(element, MacroStringLiteral::class.java, false)
+                if (literal != null && MinecraftColors.containsColorCode(literal.text)) {
+                    return DocTarget.ColoredString(literal.text)
+                }
+            }
+        }
+        if (element is MacroStringLiteral && MinecraftColors.containsColorCode(element.text)) {
+            return DocTarget.ColoredString(element.text)
         }
         return null
     }
@@ -148,6 +165,14 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
         example = "SET($name, ...)\nLOG(%$name%)"
     )
 
+    private fun formatChatPreviewDoc(rawText: String): String = """
+        <div class='definition'><pre><b>Minecraft Chat Preview</b></pre></div>
+        <div class='content'>
+            ${MinecraftColors.renderChatPreviewHtml(rawText)}
+            <p><i>Supports <code>&amp;0</code>-<code>&amp;f</code> / <code>§0</code>-<code>§f</code> colors and <code>l</code>, <code>o</code>, <code>n</code>, <code>m</code>, <code>k</code>, <code>r</code> formatting codes.</i></p>
+        </div>
+    """.trimIndent()
+
     private fun buildHtml(title: String, subtitle: String, description: String, example: String): String = """
         <div class='definition'><pre><b>${escape(title)}</b></pre></div>
         <div class='content'>
@@ -167,5 +192,6 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
         data class ControlKey(val spec: MacroControlKeySpec) : DocTarget
         data class Parameter(val spec: MacroParameterSpec) : DocTarget
         data class UserVar(val name: String, val scope: String, val typeName: String) : DocTarget
+        data class ColoredString(val rawText: String) : DocTarget
     }
 }

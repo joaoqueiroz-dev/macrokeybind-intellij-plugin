@@ -3,16 +3,23 @@ package dev.joaoqueiroz.macrokeybind.lang.highlight
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.editor.markup.EffectType
+import com.intellij.openapi.editor.markup.TextAttributes
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroDoBlock
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroIfBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroStringLiteral
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroUnsafeBlock
 import dev.joaoqueiroz.macrokeybind.settings.MacroSettings
+import java.awt.Color
+import java.awt.Font
 
 class MacroAnnotator : Annotator {
 
@@ -84,6 +91,12 @@ class MacroAnnotator : Annotator {
                         HighlightSeverity.ERROR,
                         "Unclosed UNSAFE block: missing ENDUNSAFE"
                     ).range(anchor).create()
+                }
+            }
+
+            is MacroStringLiteral -> {
+                if (settings.renderMinecraftColors) {
+                    annotateMinecraftColors(element, holder)
                 }
             }
 
@@ -179,5 +192,103 @@ class MacroAnnotator : Annotator {
         val inner = raw.substring(1, raw.length - 1)
         val bracketIdx = inner.indexOf('[')
         return if (bracketIdx >= 0) inner.substring(0, bracketIdx) else inner
+    }
+
+    private fun annotateMinecraftColors(literal: MacroStringLiteral, holder: AnnotationHolder) {
+        var activeColor: Color? = null
+        var bold = false
+        var italic = false
+        var underline = false
+        var strikethrough = false
+
+        fun currentAttrs(): TextAttributes? =
+            buildColorTextAttributes(activeColor, bold, italic, underline, strikethrough)
+
+        var child = literal.firstChild
+        while (child != null) {
+            if (child.node.elementType == MacroTypes.STRING_TEXT) {
+                val text = child.text
+                val baseOffset = child.textRange.startOffset
+                var cursor = 0
+
+                for (match in MinecraftColors.COLOR_CODE_REGEX.findAll(text)) {
+                    if (match.range.first > cursor) {
+                        val attrs = currentAttrs()
+                        if (attrs != null) {
+                            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                                .range(TextRange(baseOffset + cursor, baseOffset + match.range.first))
+                                .enforcedTextAttributes(attrs)
+                                .create()
+                        }
+                    }
+
+                    val codeChar = match.groupValues[1][0].lowercaseChar()
+                    val spec = MinecraftColors.find(codeChar)
+                    if (spec != null) {
+                        if (spec.isColor) {
+                            activeColor = spec.editorColor
+                            bold = false
+                            italic = false
+                            underline = false
+                            strikethrough = false
+                        } else {
+                            when (codeChar) {
+                                'l' -> bold = true
+                                'o' -> italic = true
+                                'n' -> underline = true
+                                'm' -> strikethrough = true
+                                'r' -> {
+                                    activeColor = null
+                                    bold = false
+                                    italic = false
+                                    underline = false
+                                    strikethrough = false
+                                }
+                            }
+                        }
+                        val codeAttrs = currentAttrs()
+                        if (codeAttrs != null) {
+                            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                                .range(TextRange(baseOffset + match.range.first, baseOffset + match.range.last + 1))
+                                .enforcedTextAttributes(codeAttrs)
+                                .create()
+                        }
+                    }
+
+                    cursor = match.range.last + 1
+                }
+
+                if (cursor < text.length) {
+                    val attrs = currentAttrs()
+                    if (attrs != null) {
+                        holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                            .range(TextRange(baseOffset + cursor, baseOffset + text.length))
+                            .enforcedTextAttributes(attrs)
+                            .create()
+                    }
+                }
+            }
+            child = child.nextSibling
+        }
+    }
+
+    private fun buildColorTextAttributes(
+        color: Color?,
+        bold: Boolean,
+        italic: Boolean,
+        underline: Boolean,
+        strikethrough: Boolean
+    ): TextAttributes? {
+        if (color == null && !bold && !italic && !underline && !strikethrough) return null
+        val fontType = (if (bold) Font.BOLD else Font.PLAIN) or (if (italic) Font.ITALIC else Font.PLAIN)
+        val attrs = TextAttributes(color, null, null, null, fontType)
+        if (underline) {
+            attrs.effectType = EffectType.LINE_UNDERSCORE
+            attrs.effectColor = color
+        } else if (strikethrough) {
+            attrs.effectType = EffectType.STRIKEOUT
+            attrs.effectColor = color
+        }
+        return attrs
     }
 }

@@ -13,20 +13,24 @@ class MacroSettingsConfigurable(private val project: Project) : Configurable {
 
     private var versionComboBox: ComboBox<TargetVersion>? = null
     private var warnUnknownCheckBox: JBCheckBox? = null
+    private var renderColorsCheckBox: JBCheckBox? = null
     private var panel: JPanel? = null
 
     override fun getDisplayName(): String = "MacroKeybind"
 
     override fun createComponent(): JComponent {
         val combo = ComboBox(TargetVersion.entries.toTypedArray())
-        val checkBox = JBCheckBox("Warn on unknown commands")
+        val warnCheck = JBCheckBox("Warn on unknown commands")
+        val colorsCheck = JBCheckBox("Render Minecraft color codes (&0-&f, §0-§f) inside strings")
         versionComboBox = combo
-        warnUnknownCheckBox = checkBox
+        warnUnknownCheckBox = warnCheck
+        renderColorsCheckBox = colorsCheck
         reset()
 
         panel = FormBuilder.createFormBuilder()
             .addLabeledComponent("Target Minecraft version:", combo, 1, false)
-            .addComponent(checkBox, 1)
+            .addComponent(warnCheck, 1)
+            .addComponent(colorsCheck, 1)
             .addComponentFillVertically(JPanel(), 0)
             .panel
 
@@ -37,7 +41,10 @@ class MacroSettingsConfigurable(private val project: Project) : Configurable {
         val settings = MacroSettings.getInstance(project)
         val selectedVersion = versionComboBox?.selectedItem as? TargetVersion ?: return false
         val warnUnknown = warnUnknownCheckBox?.isSelected ?: return false
-        return selectedVersion != settings.targetVersion || warnUnknown != settings.warnUnknownCommands
+        val renderColors = renderColorsCheckBox?.isSelected ?: return false
+        return selectedVersion != settings.targetVersion ||
+            warnUnknown != settings.warnUnknownCommands ||
+            renderColors != settings.renderMinecraftColors
     }
 
     override fun apply() {
@@ -45,17 +52,20 @@ class MacroSettingsConfigurable(private val project: Project) : Configurable {
         val selectedVersion = versionComboBox?.selectedItem as? TargetVersion ?: return
         settings.targetVersion = selectedVersion
         settings.warnUnknownCommands = warnUnknownCheckBox?.isSelected ?: true
+        settings.renderMinecraftColors = renderColorsCheckBox?.isSelected ?: true
     }
 
     override fun reset() {
         val settings = MacroSettings.getInstance(project)
         versionComboBox?.selectedItem = settings.targetVersion
         warnUnknownCheckBox?.isSelected = settings.warnUnknownCommands
+        renderColorsCheckBox?.isSelected = settings.renderMinecraftColors
     }
 
     override fun disposeUIResources() {
         versionComboBox = null
         warnUnknownCheckBox = null
+        renderColorsCheckBox = null
         panel = null
     }
 }
