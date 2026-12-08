@@ -60,6 +60,16 @@
                 language="MacroKeybind"
                 implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroFoldingBuilder"/>
 
+        <lang.formatter
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.format.MacroFormattingModelBuilder"/>
+
+        <codeStyleSettingsProvider
+                implementation="dev.joaoqueiroz.macrokeybind.lang.format.MacroCodeStyleSettingsProvider"/>
+
+        <langCodeStyleSettingsProvider
+                implementation="dev.joaoqueiroz.macrokeybind.lang.format.MacroLanguageCodeStyleSettingsProvider"/>
+
         <projectConfigurable
                 id="dev.joaoqueiroz.macrokeybind.settings"
                 displayName="MacroKeybind"
