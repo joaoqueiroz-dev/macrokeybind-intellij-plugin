@@ -1,0 +1,38 @@
+# Gradle & IntelliJ Platform
+.gradle/
+.gradletasknamecache
+.kotlin/
+.intellijPlatform/
+**/build/
+!src/**/build/
+out/
+gradle-app.setting
+local.properties
+
+# JetBrains IDEs
+.idea/
+.idea_modules/
+*.iml
+*.ipr
+*.iws
+
+# Java & Packages
+*.class
+*.log
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+!gradle/wrapper/gradle-wrapper.jar
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
