@@ -93,12 +93,17 @@ class MacroCompletionContributor : CompletionContributor() {
                 return
             }
 
-            // 2b. Minecraft color & formatting codes (&a, §c, &l...) inside strings
+            // 2b. Minecraft color & formatting codes (&a, §c, &l...) inside strings or text command arguments
             val inString = tt == MacroTypes.STRING_TEXT ||
                 tt == MacroTypes.STRING_OPEN ||
                 tt == MacroTypes.STRING_ESCAPE ||
                 PsiTreeUtil.getParentOfType(position, MacroStringLiteral::class.java, false) != null
-            if (inString) {
+            val argListForColor = PsiTreeUtil.getParentOfType(position, MacroArgumentList::class.java)
+            val inColorCommandArgs = (argListForColor?.parent as? MacroCommandCall)
+                ?.commandName
+                ?.uppercase()
+                ?.let { it in MinecraftColors.COLOR_TEXT_COMMANDS } == true
+            if (inString || inColorCommandArgs) {
                 val colorMatch = COLOR_CODE_PREFIX_REGEX.find(linePrefix)
                 if (colorMatch != null) {
                     val prefix = colorMatch.groupValues[1]

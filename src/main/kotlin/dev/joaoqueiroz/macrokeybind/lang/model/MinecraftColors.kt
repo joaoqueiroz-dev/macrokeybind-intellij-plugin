@@ -71,6 +71,18 @@ object MinecraftColors {
 
     val COLOR_CODE_REGEX = Regex("""[&§]([0-9a-fk-orA-FK-OR])""")
 
+    val COLOR_TEXT_COMMANDS: Set<String> = setOf(
+        "LOG",
+        "LOGTO",
+        "ECHO",
+        "MODIFY",
+        "POPUPMESSAGE",
+        "TITLE",
+        "SETLABEL",
+        "ACHIEVEMENTGET",
+        "TOAST"
+    )
+
     fun find(code: Char): MinecraftColorCode? = codeMap[code.lowercaseChar()]
 
     fun containsColorCode(text: CharSequence): Boolean = COLOR_CODE_REGEX.containsMatchIn(text)

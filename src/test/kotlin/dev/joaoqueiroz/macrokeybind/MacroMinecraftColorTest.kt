@@ -101,4 +101,62 @@ class MacroMinecraftColorTest : BasePlatformTestCase() {
         val plainEl = myFixture.file.findElementAt(plainOffset)
         assertNull("Did not expect chat preview doc for plain string", provider.generateDoc(plainEl, plainEl))
     }
+
+    fun `test unquoted color and formatting annotations in log command`() {
+        val settings = MacroSettings.getInstance(project)
+        settings.renderMinecraftColors = true
+
+        val script = "\$\${\nLOG(&a[AutoFarm] &6HP: %HEALTH% &lBold &rNormal)\n}\$\$"
+        myFixture.configureByText("unquoted_colors.mkb", script)
+        val highlights = myFixture.doHighlighting()
+
+        val syntaxErrors = highlights.filter { it.severity == com.intellij.lang.annotation.HighlightSeverity.ERROR }
+        assertTrue("Expected no errors in unquoted log colors, got: $syntaxErrors", syntaxErrors.isEmpty())
+
+        fun findForced(substring: String) = highlights.firstOrNull { info ->
+            info.forcedTextAttributes != null &&
+                script.substring(info.startOffset, info.endOffset) == substring
+        }?.forcedTextAttributes
+
+        val prefixAttrs = findForced("[AutoFarm] ")
+        assertNotNull("Expected forced TextAttributes for '[AutoFarm] '", prefixAttrs)
+        assertEquals(MinecraftColors.find('a')!!.editorColor, prefixAttrs!!.foregroundColor)
+
+        val hpAttrs = findForced("HP: ")
+        assertNotNull("Expected forced TextAttributes for 'HP: '", hpAttrs)
+        assertEquals(MinecraftColors.find('6')!!.editorColor, hpAttrs!!.foregroundColor)
+
+        val boldAttrs = findForced("Bold ")
+        assertNotNull("Expected forced TextAttributes for 'Bold ' after %HEALTH%", boldAttrs)
+        assertEquals(MinecraftColors.find('6')!!.editorColor, boldAttrs!!.foregroundColor)
+        assertEquals(Font.BOLD, boldAttrs.fontType)
+
+        assertNull("Expected no forced TextAttributes after &rNormal", findForced("Normal"))
+    }
+
+    fun `test unquoted color autocomplete inside log`() {
+        myFixture.configureByText("unquoted_amp.mkb", "\$\${\nLOG(&<caret>)\n}\$\$")
+        val ampStrings = myFixture.completeBasic().map { it.lookupString }
+        assertTrue("Expected &a in $ampStrings", "&a" in ampStrings)
+        assertTrue("Expected &6 in $ampStrings", "&6" in ampStrings)
+        assertTrue("Expected &l in $ampStrings", "&l" in ampStrings)
+        assertTrue("Expected &r in $ampStrings", "&r" in ampStrings)
+
+        myFixture.configureByText("unquoted_sec.mkb", "\$\${\nLOG(§<caret>)\n}\$\$")
+        val secStrings = myFixture.completeBasic().map { it.lookupString }
+        assertTrue("Expected §a in $secStrings", "§a" in secStrings)
+        assertTrue("Expected §l in $secStrings", "§l" in secStrings)
+    }
+
+    fun `test hover chat preview for unquoted log command`() {
+        val provider = MacroDocumentationProvider()
+        myFixture.configureByText("unquoted_preview.mkb", "\$\${\nLOG(&a&lPron<caret>to!)\n}\$\$")
+        val el = myFixture.file.findElementAt(myFixture.editor.caretModel.offset)
+        val doc = provider.generateDoc(el, el)
+        assertNotNull("Expected Minecraft Chat Preview doc for unquoted LOG", doc)
+        assertTrue(doc!!.contains("#1A1A1A"))
+        assertTrue(doc.contains("#55FF55"))
+        assertTrue(doc.contains("<b>"))
+        assertTrue(doc.contains("Pronto!"))
+    }
 }

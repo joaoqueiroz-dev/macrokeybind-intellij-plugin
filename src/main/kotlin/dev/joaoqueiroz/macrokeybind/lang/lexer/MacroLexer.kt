@@ -4,6 +4,7 @@ import com.intellij.lexer.LexerBase
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 
 class MacroLexer : LexerBase() {
@@ -223,6 +224,15 @@ class MacroLexer : LexerBase() {
                 tokenType = MacroTypes.GLOBAL_VAR
                 return
             }
+        }
+
+        // Unquoted Minecraft color/formatting codes: §0-§r or &0-&9
+        if ((c == '§' && peek(1)?.let { MinecraftColors.find(it) != null } == true) ||
+            (c == '&' && peek(1)?.let { it in '0'..'9' } == true)
+        ) {
+            tokenEnd = tokenStart + 2
+            tokenType = MacroTypes.COLOR_CODE
+            return
         }
 
         // Local prefixed variable: #name, &name

@@ -83,7 +83,10 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
                 MacroRegistry.findEnvVar(inner)?.let { return DocTarget.EnvVar(it) }
             }
 
-            MacroTypes.GLOBAL_VAR, MacroTypes.LOCAL_VAR -> return describeUserVar(text)
+            MacroTypes.GLOBAL_VAR, MacroTypes.LOCAL_VAR -> {
+                findUnquotedColoredArgText(element)?.let { return DocTarget.ColoredString(it) }
+                return describeUserVar(text)
+            }
 
             MacroTypes.PARAMETER, MacroTypes.FILE_INCLUDE -> {
                 MacroRegistry.findParameter(text)?.let { return DocTarget.Parameter(it) }
@@ -102,7 +105,43 @@ class MacroDocumentationProvider : AbstractDocumentationProvider() {
         if (element is MacroStringLiteral && MinecraftColors.containsColorCode(element.text)) {
             return DocTarget.ColoredString(element.text)
         }
+        if (tt != MacroTypes.VAR_EXPANSION) {
+            findUnquotedColoredArgText(element)?.let { return DocTarget.ColoredString(it) }
+        }
         return null
+    }
+
+    private fun findUnquotedColoredArgText(element: PsiElement): String? {
+        val argList = PsiTreeUtil.getParentOfType(element, MacroArgumentList::class.java, false) ?: return null
+        val cmd = argList.parent as? MacroCommandCall ?: return null
+        val cmdName = cmd.commandName?.uppercase() ?: return null
+        if (cmdName !in MinecraftColors.COLOR_TEXT_COMMANDS) return null
+        if (PsiTreeUtil.getParentOfType(element, MacroStringLiteral::class.java, false) != null) return null
+
+        val offset = element.textRange.startOffset
+        var start = argList.textRange.startOffset
+        var end = argList.textRange.endOffset
+        var child = argList.firstChild
+        while (child != null) {
+            val tt = child.node.elementType
+            if (tt == MacroTypes.LPAREN && child.textRange.endOffset <= offset) {
+                start = child.textRange.endOffset
+            } else if (tt == MacroTypes.COMMA) {
+                if (child.textRange.endOffset <= offset) {
+                    start = child.textRange.endOffset
+                } else if (child.textRange.startOffset >= offset && child.textRange.startOffset < end) {
+                    end = child.textRange.startOffset
+                    break
+                }
+            } else if (tt == MacroTypes.RPAREN && child.textRange.startOffset >= offset && child.textRange.startOffset < end) {
+                end = child.textRange.startOffset
+                break
+            }
+            child = child.nextSibling
+        }
+        if (end <= start) return null
+        val sliceText = argList.containingFile.text.substring(start, end).trim()
+        return if (MinecraftColors.containsColorCode(sliceText)) sliceText else null
     }
 
     private fun describeUserVar(name: String): DocTarget.UserVar {

@@ -21,6 +21,7 @@ object MacroTypes {
     @JvmField val STRING_ESCAPE = MacroTokenType("STRING_ESCAPE")
     @JvmField val STRING_CLOSE = MacroTokenType("STRING_CLOSE")
     @JvmField val VAR_EXPANSION = MacroTokenType("VAR_EXPANSION")
+    @JvmField val COLOR_CODE = MacroTokenType("COLOR_CODE")
 
     // Literals
     @JvmField val NUMBER = MacroTokenType("NUMBER")

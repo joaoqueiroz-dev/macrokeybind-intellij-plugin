@@ -24,7 +24,7 @@ class MacroSyntaxHighlighter : SyntaxHighlighterBase() {
         MacroTypes.PARAMETER -> PARAMETER_KEYS
         MacroTypes.FILE_INCLUDE -> FILE_INCLUDE_KEYS
         MacroTypes.STRING_OPEN, MacroTypes.STRING_TEXT, MacroTypes.STRING_CLOSE -> STRING_KEYS
-        MacroTypes.STRING_ESCAPE -> STRING_ESCAPE_KEYS
+        MacroTypes.STRING_ESCAPE, MacroTypes.COLOR_CODE -> STRING_ESCAPE_KEYS
         MacroTypes.NUMBER -> NUMBER_KEYS
         MacroTypes.DURATION -> DURATION_KEYS
         MacroTypes.BOOLEAN -> BOOLEAN_KEYS
