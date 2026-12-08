@@ -8,6 +8,7 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.util.FileContentUtilCore
 import dev.joaoqueiroz.macrokeybind.lang.MacroFileType
 import dev.joaoqueiroz.macrokeybind.lang.MacroIcons
+import dev.joaoqueiroz.macrokeybind.lang.MacroTxtEditorListener
 import dev.joaoqueiroz.macrokeybind.settings.MacroTxtAssociationSettings
 
 class ToggleMacroTxtAction : AnAction(), DumbAware {
@@ -43,6 +44,11 @@ class ToggleMacroTxtAction : AnAction(), DumbAware {
         } else {
             settings.markAsMacro(file.path)
         }
-        FileContentUtilCore.reparseFiles(file)
+        val project = e.project
+        if (project != null) {
+            MacroTxtEditorListener.refreshTxtFile(project, file)
+        } else {
+            FileContentUtilCore.reparseFiles(file)
+        }
     }
 }

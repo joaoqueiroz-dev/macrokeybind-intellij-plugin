@@ -1,9 +1,14 @@
 package dev.joaoqueiroz.macrokeybind
 
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.openapi.editor.ex.util.LexerEditorHighlighter
 import com.intellij.openapi.fileTypes.PlainTextFileType
+import com.intellij.psi.PsiManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.FileContentUtilCore
+import com.intellij.util.ui.UIUtil
 import dev.joaoqueiroz.macrokeybind.actions.ToggleMacroTxtAction
 import dev.joaoqueiroz.macrokeybind.lang.MacroFileType
 import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
@@ -79,5 +84,25 @@ class MacroTxtSupportTest : BasePlatformTestCase() {
         val action = ActionManager.getInstance().getAction("dev.joaoqueiroz.macrokeybind.actions.ToggleMacroTxtAction")
         assertNotNull("ToggleMacroTxtAction should be registered", action)
         assertTrue(action is ToggleMacroTxtAction)
+    }
+
+    fun `test pasting script opener into open plain txt switches editor to MacroFile`() {
+        val psiFile = myFixture.addFileToProject("live_paste.txt", "")
+        val vFile = psiFile.virtualFile
+        myFixture.configureFromExistingVirtualFile(vFile)
+        assertEquals(PlainTextFileType.INSTANCE, vFile.fileType)
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            myFixture.editor.document.setText("\$\${\nLOG(&aOk)\n}\$\$")
+        }
+        UIUtil.dispatchAllInvocationEvents()
+
+        assertEquals(MacroFileType.INSTANCE, vFile.fileType)
+        assertTrue("Expected PsiManager to return MacroFile after paste", PsiManager.getInstance(project).findFile(vFile) is MacroFile)
+        val editorEx = myFixture.editor as EditorEx
+        assertTrue(
+            "Expected LexerEditorHighlighter after live switch, got ${editorEx.highlighter::class.simpleName}",
+            editorEx.highlighter is LexerEditorHighlighter
+        )
     }
 }

@@ -28,6 +28,9 @@
         <fileTypeOverrider
                 implementation="dev.joaoqueiroz.macrokeybind.lang.MacroTxtFileTypeOverrider"/>
 
+        <editorFactoryListener
+                implementation="dev.joaoqueiroz.macrokeybind.lang.MacroTxtEditorListener"/>
+
         <lang.parserDefinition
                 language="MacroKeybind"
                 implementationClass="dev.joaoqueiroz.macrokeybind.lang.parser.MacroParserDefinition"/>

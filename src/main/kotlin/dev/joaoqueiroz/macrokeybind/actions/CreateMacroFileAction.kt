@@ -6,8 +6,9 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
-import com.intellij.util.FileContentUtilCore
 import dev.joaoqueiroz.macrokeybind.lang.MacroIcons
+import dev.joaoqueiroz.macrokeybind.lang.MacroTxtEditorListener
+import dev.joaoqueiroz.macrokeybind.lang.MacroTxtFileTypeOverrider
 
 class CreateMacroFileAction :
     CreateFileFromTemplateAction(
@@ -30,11 +31,25 @@ class CreateMacroFileAction :
             .addKind("Macro script (.mkb)", MacroIcons.FILE, "MacroKeybind Script.mkb")
     }
 
+    override fun createFile(name: String, templateName: String, dir: PsiDirectory): PsiFile? {
+        if (!templateName.endsWith(".txt", ignoreCase = true)) {
+            return super.createFile(name, templateName, dir)
+        }
+        val fileName = if (name.endsWith(".txt", ignoreCase = true)) name else "$name.txt"
+        val targetPath = "${dir.virtualFile.path.replace('\\', '/')}/$fileName"
+        MacroTxtFileTypeOverrider.creatingPaths.add(targetPath)
+        return try {
+            super.createFile(name, templateName, dir)
+        } finally {
+            MacroTxtFileTypeOverrider.creatingPaths.remove(targetPath)
+        }
+    }
+
     override fun postProcess(createdElement: PsiFile, templateName: String?, customProperties: Map<String, String>?) {
         super.postProcess(createdElement, templateName, customProperties)
         val vFile = createdElement.virtualFile ?: return
         if (vFile.name.endsWith(".txt", ignoreCase = true)) {
-            FileContentUtilCore.reparseFiles(vFile)
+            MacroTxtEditorListener.refreshTxtFile(createdElement.project, vFile)
         }
     }
 

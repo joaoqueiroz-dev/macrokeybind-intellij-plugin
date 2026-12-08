@@ -5,8 +5,8 @@ import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.components.JBCheckBox
-import com.intellij.util.FileContentUtilCore
 import com.intellij.util.ui.FormBuilder
+import dev.joaoqueiroz.macrokeybind.lang.MacroTxtEditorListener
 import dev.joaoqueiroz.macrokeybind.lang.model.TargetVersion
 import javax.swing.JComponent
 import javax.swing.JPanel
@@ -70,8 +70,8 @@ class MacroSettingsConfigurable(private val project: Project) : Configurable {
         if (txtChanged) {
             val openTxtFiles = FileEditorManager.getInstance(project).openFiles
                 .filter { it.name.endsWith(".txt", ignoreCase = true) }
-            if (openTxtFiles.isNotEmpty()) {
-                FileContentUtilCore.reparseFiles(openTxtFiles)
+            for (vFile in openTxtFiles) {
+                MacroTxtEditorListener.refreshTxtFile(project, vFile)
             }
         }
     }
