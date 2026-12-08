@@ -3,6 +3,7 @@ package dev.joaoqueiroz.macrokeybind.lang.parser
 import com.intellij.lang.ASTNode
 import com.intellij.lang.PsiBuilder
 import com.intellij.lang.PsiParser
+import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
@@ -62,7 +63,7 @@ class MacroParser : PsiParser {
             else -> {
                 // Stray closing/middle keyword (ENDIF, ELSE, ELSEIF, LOOP, WHILE, UNTIL, NEXT, ENDUNSAFE)
                 builder.advanceLexer()
-                if (builder.tokenType == MacroTypes.LPAREN) {
+                if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
                     parseArgumentList(builder)
                 }
             }
@@ -72,7 +73,7 @@ class MacroParser : PsiParser {
     private fun parseIfBlock(builder: PsiBuilder) {
         val marker = builder.mark()
         builder.advanceLexer() // IF*
-        if (builder.tokenType == MacroTypes.LPAREN) {
+        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
             parseArgumentList(builder)
         }
         while (!builder.eof() && builder.tokenType != MacroTypes.SCRIPT_CLOSE) {
@@ -89,7 +90,7 @@ class MacroParser : PsiParser {
                     }
                     "ELSEIF" -> {
                         builder.advanceLexer()
-                        if (builder.tokenType == MacroTypes.LPAREN) {
+                        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
                             parseArgumentList(builder)
                         }
                         continue
@@ -109,7 +110,7 @@ class MacroParser : PsiParser {
     private fun parseDoBlock(builder: PsiBuilder) {
         val marker = builder.mark()
         builder.advanceLexer() // DO
-        if (builder.tokenType == MacroTypes.LPAREN) {
+        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
             parseArgumentList(builder)
         }
         while (!builder.eof() && builder.tokenType != MacroTypes.SCRIPT_CLOSE) {
@@ -126,7 +127,7 @@ class MacroParser : PsiParser {
                     }
                     "WHILE", "UNTIL" -> {
                         builder.advanceLexer()
-                        if (builder.tokenType == MacroTypes.LPAREN) {
+                        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
                             parseArgumentList(builder)
                         }
                         marker.done(MacroTypes.DO_BLOCK)
@@ -143,7 +144,7 @@ class MacroParser : PsiParser {
     private fun parseForBlock(builder: PsiBuilder) {
         val marker = builder.mark()
         builder.advanceLexer() // FOR / FOREACH
-        if (builder.tokenType == MacroTypes.LPAREN) {
+        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
             parseArgumentList(builder)
         }
         while (!builder.eof() && builder.tokenType != MacroTypes.SCRIPT_CLOSE) {
@@ -169,7 +170,7 @@ class MacroParser : PsiParser {
     private fun parseUnsafeBlock(builder: PsiBuilder) {
         val marker = builder.mark()
         builder.advanceLexer() // UNSAFE
-        if (builder.tokenType == MacroTypes.LPAREN) {
+        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
             parseArgumentList(builder)
         }
         while (!builder.eof() && builder.tokenType != MacroTypes.SCRIPT_CLOSE) {
@@ -195,7 +196,7 @@ class MacroParser : PsiParser {
     private fun parseVarStatement(builder: PsiBuilder) {
         val marker = builder.mark()
         parseVariableOrArray(builder)
-        if (isAssignmentOperator(builder)) {
+        if (isAssignmentOperator(builder) && !hasNewlineBefore(builder)) {
             builder.advanceLexer()
             consumeRestOfStatement(builder)
             marker.done(MacroTypes.ASSIGNMENT)
@@ -208,17 +209,18 @@ class MacroParser : PsiParser {
     private fun parseIdentifierStatement(builder: PsiBuilder) {
         val text = builder.tokenText ?: ""
         val next = builder.lookAhead(1)
+        val nextOnSameLine = !hasNewlineBeforeNextToken(builder)
 
-        if (next == MacroTypes.LPAREN) {
+        if (nextOnSameLine && next == MacroTypes.LPAREN) {
             parseCommandCall(builder)
             return
         }
 
-        if (next == MacroTypes.OPERATOR && builder.lookAhead(1) == MacroTypes.OPERATOR) {
+        if (nextOnSameLine && next == MacroTypes.OPERATOR) {
             // Check assignment (e.g., myflag = true)
             val marker = builder.mark()
             parseVariableOrArray(builder)
-            if (isAssignmentOperator(builder)) {
+            if (isAssignmentOperator(builder) && !hasNewlineBefore(builder)) {
                 builder.advanceLexer()
                 consumeRestOfStatement(builder)
                 marker.done(MacroTypes.ASSIGNMENT)
@@ -228,10 +230,10 @@ class MacroParser : PsiParser {
         }
 
         // Check assignment with lookahead past array brackets
-        if (next == MacroTypes.LBRACKET) {
+        if (nextOnSameLine && next == MacroTypes.LBRACKET) {
             val marker = builder.mark()
             parseVariableOrArray(builder)
-            if (isAssignmentOperator(builder)) {
+            if (isAssignmentOperator(builder) && !hasNewlineBefore(builder)) {
                 builder.advanceLexer()
                 consumeRestOfStatement(builder)
                 marker.done(MacroTypes.ASSIGNMENT)
@@ -260,7 +262,7 @@ class MacroParser : PsiParser {
         val varMarker = builder.mark()
         builder.advanceLexer()
         varMarker.done(MacroTypes.VARIABLE_REF)
-        if (isAssignmentOperator(builder)) {
+        if (isAssignmentOperator(builder) && !hasNewlineBefore(builder)) {
             builder.advanceLexer()
             consumeRestOfStatement(builder)
             marker.done(MacroTypes.ASSIGNMENT)
@@ -273,7 +275,7 @@ class MacroParser : PsiParser {
     private fun parseCommandCall(builder: PsiBuilder) {
         val marker = builder.mark()
         builder.advanceLexer() // command name
-        if (builder.tokenType == MacroTypes.LPAREN) {
+        if (builder.tokenType == MacroTypes.LPAREN && !hasNewlineBefore(builder)) {
             parseArgumentList(builder)
         }
         marker.done(MacroTypes.COMMAND_CALL)
@@ -316,11 +318,11 @@ class MacroParser : PsiParser {
         val varMarker = builder.mark()
         builder.advanceLexer()
         varMarker.done(MacroTypes.VARIABLE_REF)
-        if (builder.tokenType == MacroTypes.LBRACKET) {
+        if (builder.tokenType == MacroTypes.LBRACKET && !hasNewlineBefore(builder)) {
             val arrMarker = builder.mark()
             builder.advanceLexer() // [
             var depth = 1
-            while (!builder.eof() && depth > 0 && !isLineBreakOrScriptClose(builder.tokenType)) {
+            while (!builder.eof() && depth > 0 && builder.tokenType != MacroTypes.SCRIPT_CLOSE && !hasNewlineBefore(builder)) {
                 when (builder.tokenType) {
                     MacroTypes.LBRACKET -> { depth++; builder.advanceLexer() }
                     MacroTypes.RBRACKET -> { depth--; builder.advanceLexer() }
@@ -336,12 +338,13 @@ class MacroParser : PsiParser {
         val marker = builder.mark()
         builder.advanceLexer() // "
         while (!builder.eof()) {
+            if (hasNewlineBefore(builder)) break
             val tt = builder.tokenType
             if (tt == MacroTypes.STRING_CLOSE) {
                 builder.advanceLexer()
                 break
             }
-            if (tt == MacroTypes.NEWLINE || tt == MacroTypes.SCRIPT_CLOSE) {
+            if (tt == MacroTypes.SCRIPT_CLOSE) {
                 break
             }
             builder.advanceLexer()
@@ -363,7 +366,7 @@ class MacroParser : PsiParser {
     private fun skipSeparators(builder: PsiBuilder) {
         while (!builder.eof()) {
             val tt = builder.tokenType
-            if (tt == MacroTypes.NEWLINE || tt == MacroTypes.SEMICOLON || tt == MacroTypes.PIPE) {
+            if (tt == MacroTypes.SEMICOLON || tt == MacroTypes.PIPE) {
                 builder.advanceLexer()
             } else {
                 break
@@ -372,15 +375,39 @@ class MacroParser : PsiParser {
     }
 
     private fun isStatementEnd(builder: PsiBuilder): Boolean {
+        if (builder.eof()) return true
+        if (hasNewlineBefore(builder)) return true
         val tt = builder.tokenType ?: return true
-        return tt == MacroTypes.NEWLINE ||
-            tt == MacroTypes.SEMICOLON ||
+        return tt == MacroTypes.SEMICOLON ||
             tt == MacroTypes.PIPE ||
             tt == MacroTypes.SCRIPT_CLOSE
     }
 
-    private fun isLineBreakOrScriptClose(tt: IElementType?): Boolean =
-        tt == MacroTypes.NEWLINE || tt == MacroTypes.SCRIPT_CLOSE
+    private fun hasNewlineBefore(builder: PsiBuilder): Boolean {
+        var step = -1
+        while (true) {
+            val raw = builder.rawLookup(step) ?: return false
+            if (raw == MacroTypes.NEWLINE) return true
+            if (raw == TokenType.WHITE_SPACE || raw == MacroTypes.LINE_COMMENT || raw == MacroTypes.BLOCK_COMMENT) {
+                step--
+            } else {
+                return false
+            }
+        }
+    }
+
+    private fun hasNewlineBeforeNextToken(builder: PsiBuilder): Boolean {
+        var step = 1
+        while (true) {
+            val raw = builder.rawLookup(step) ?: return false
+            if (raw == MacroTypes.NEWLINE) return true
+            if (raw == TokenType.WHITE_SPACE || raw == MacroTypes.LINE_COMMENT || raw == MacroTypes.BLOCK_COMMENT) {
+                step++
+            } else {
+                return false
+            }
+        }
+    }
 
     private fun isAssignmentOperator(builder: PsiBuilder): Boolean {
         if (builder.tokenType != MacroTypes.OPERATOR) return false

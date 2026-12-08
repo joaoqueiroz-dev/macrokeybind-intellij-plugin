@@ -8,6 +8,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.FileViewProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 import dev.joaoqueiroz.macrokeybind.lang.MacroLanguage
@@ -26,6 +27,8 @@ class MacroParserDefinition : ParserDefinition {
 
     override fun getCommentTokens(): TokenSet = MacroTypes.COMMENTS
 
+    override fun getWhitespaceTokens(): TokenSet = WHITESPACE_TOKENS
+
     override fun getStringLiteralElements(): TokenSet = MacroTypes.STRINGS
 
     override fun createElement(node: ASTNode): PsiElement = MacroPsiFactory.createElement(node)
@@ -34,5 +37,6 @@ class MacroParserDefinition : ParserDefinition {
 
     companion object {
         val FILE = IFileElementType(MacroLanguage)
+        val WHITESPACE_TOKENS = TokenSet.create(TokenType.WHITE_SPACE, MacroTypes.NEWLINE)
     }
 }
