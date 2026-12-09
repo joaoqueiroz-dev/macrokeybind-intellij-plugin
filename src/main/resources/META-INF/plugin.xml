@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.joaoqueiroz.macrokeybind</id>
     <name>MacroKeybind Mod Support</name>
-    <vendor email="contato@joaoqueiroz.dev" url="https://github.com/joaovpqueiroz/macrokeybind-intellij-plugin">João Queiroz</vendor>
+    <vendor email="contato@joaoqueiroz.dev" url="https://joaoqueiroz.dev">joaoqueiroz.dev</vendor>
     <description><![CDATA[
         Full language support for Minecraft <b>Macro / Keybind Mod</b> (Mumfrey) scripts (<code>.txt</code> and <code>.mkb</code>),
         covering Minecraft <b>1.5.2</b>, <b>1.8</b>, and <b>1.12.2</b>.<br><br>
