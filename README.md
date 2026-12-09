@@ -1,11 +1,11 @@
 # MacroKeybind Mod Support (IntelliJ IDEA)
 
-Plugin para **IntelliJ IDEA** (e demais IDEs JetBrains) com suporte completo à linguagem de scripts do **Macro / Keybind Mod** (Mumfrey) para Minecraft **1.5.2**, **1.8** e **1.12.2**, compatível com arquivos **`.txt`** (usados diretamente pelo mod no Minecraft) e **`.mkb`**.
+Plugin para **IntelliJ IDEA** e demais IDEs JetBrains (**2024.3+**) com suporte completo à linguagem de scripts do **Macro / Keybind Mod** (Mumfrey) para Minecraft **1.5.2**, **1.8** e **1.12.2**, compatível com arquivos **`.txt`** (usados diretamente pelo mod no Minecraft) e **`.mkb`**.
 
 ## Recursos incluídos
 
 - **Suporte nativo a `.txt` e `.mkb`:**
-  - **Detecção automática de `.txt`:** arquivos `.txt` que contenham `$${` ou estejam dentro de uma pasta `macros/` (ex.: `.minecraft/liteconfig/common/macros/`) são reconhecidos automaticamente como scripts MacroKeybind, sem afetar arquivos `.txt` comuns do projeto.
+  - **Detecção automática de `.txt`:** arquivos `.txt` que contenham `$${` ou estejam dentro de uma pasta `macros/` (ex.: `.minecraft/liteconfig/common/macros/`) são reconhecidos automaticamente como scripts MacroKeybind, sem afetar arquivos `.txt` comuns do projeto (inclusive ao abrir, criar ou colar `$${` em um `.txt` aberto).
   - **Alternância manual:** clique com o botão direito em qualquer `.txt` (no editor ou na árvore de arquivos) e escolha **Treat as MacroKeybind Script** / **Reset to Plain Text (.txt)**.
   - **Menu New → MacroKeybind Script:** cria novos scripts `.txt` (ou `.mkb`) prontos a partir de templates (*Macro script*, *Toggle loop macro*, *Chat event macro*).
 - **Syntax Highlighting & Cores do Minecraft:**
@@ -17,17 +17,20 @@ Plugin para **IntelliJ IDEA** (e demais IDEs JetBrains) com suporte completo à 
   - Variáveis de ambiente e variáveis declaradas no arquivo (inclusive dentro de `%...%` e strings como `"%HEA..."`).
   - Códigos de cor ao digitar `&` ou `§` (com quadradinho colorido), iteradores em `FOREACH(...)`, controles em `KEY`/`KEYDOWN(...)` e parâmetros `$$`.
 - **Auto-formatação e Code Style (`Ctrl+Alt+L`):**
-  - Indentação automática de blocos (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), quebra automática de linhas após `;` e configuração em *Settings → Editor → Code Style → MacroKeybind*.
+  - Indentação automática de blocos (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), quebra automática de linhas após `;` e entre comandos consecutivos, e configuração em *Settings → Editor → Code Style → MacroKeybind*.
 - **Documentação rápida (`Ctrl+Q`) e validação de versão:**
   - Em *Settings → Languages & Frameworks → MacroKeybind*, configure a versão alvo (**All**, **1.5.2**, **1.8** ou **1.12.2**), visualização de cores do Minecraft e detecção automática de `.txt`.
 
-## Como executar e testar
+## Como executar, testar e verificar
 
 > Requer JDK 21 configurado.
 
 ```powershell
-# Rodar todos os testes automatizados
-.\gradlew.bat test
+# Rodar testes e checar configuração do plugin
+.\gradlew.bat verifyPluginProjectConfiguration test
+
+# Executar o IntelliJ Plugin Verifier oficial (compatibilidade 2024.3+)
+.\gradlew.bat verifyPlugin
 
 # Abrir uma instância sandbox do IntelliJ com o plugin carregado
 .\gradlew.bat runIde
@@ -36,7 +39,11 @@ Plugin para **IntelliJ IDEA** (e demais IDEs JetBrains) com suporte completo à 
 .\gradlew.bat buildPlugin
 ```
 
-## Como instalar no IntelliJ IDEA
+## Publicação (JetBrains Marketplace & GitHub Releases)
 
-1. Gere o `.zip` com `.\gradlew.bat buildPlugin` (saída em `build/distributions/macrokeybind-intellij-0.1.0-SNAPSHOT.zip`).
-2. No IntelliJ IDEA, abra **Settings → Plugins → ⚙️ → Install Plugin from Disk...** e selecione o `.zip` gerado.
+* O workflow [ci.yml](.github/workflows/ci.yml) valida testes e build a cada `push` ou `pull_request` na branch `main`.
+* O workflow [release.yml](.github/workflows/release.yml) é disparado ao enviar uma tag `v*` (ex.: `v1.0.0`), gerando o GitHub Release com o `.zip` anexado e publicando no JetBrains Marketplace caso os secrets `PUBLISH_TOKEN` (e opcionalmente `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, `PRIVATE_KEY_PASSWORD` para assinatura) estejam configurados no repositório.
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).
