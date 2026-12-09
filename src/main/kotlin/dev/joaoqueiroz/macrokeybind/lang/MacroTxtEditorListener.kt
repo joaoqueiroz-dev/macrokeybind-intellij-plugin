@@ -88,8 +88,9 @@ class MacroTxtEditorListener : EditorFactoryListener {
                 }
             }
 
+            @Suppress("DEPRECATION")
             PsiManager.getInstance(project).findFile(vFile)?.let { psiFile ->
-                DaemonCodeAnalyzer.getInstance(project).restart(psiFile, "MacroKeybind .txt file type updated")
+                DaemonCodeAnalyzer.getInstance(project).restart(psiFile)
             }
         }
     }
