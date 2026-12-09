@@ -53,8 +53,8 @@ On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 
 ## CI/CD & Publishing
 
-- [ci.yml](.github/workflows/ci.yml) runs tests and builds the plugin on every `push` or `pull_request` targeting `main`.
-- [release.yml](.github/workflows/release.yml) runs when pushing a `v*` tag (e.g., `v1.0.0`), creating a GitHub Release with the `.zip` artifact attached and publishing to JetBrains Marketplace when `PUBLISH_TOKEN` (and optionally `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, and `PRIVATE_KEY_PASSWORD` for plugin signing) are configured in repository secrets.
+- [ci.yml](.github/workflows/ci.yml) runs tests and builds the plugin on every `pull_request` targeting `main`.
+- [release.yml](.github/workflows/release.yml) runs on every `push` to `main` (and via manual `workflow_dispatch`), verifying, testing, and building the `.zip`, creating or updating the GitHub Release `v<version>` (matching `version` in [build.gradle.kts](build.gradle.kts)) with the downloadable `.zip` attached, and publishing new versions to JetBrains Marketplace when `PUBLISH_TOKEN` (and optionally `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, and `PRIVATE_KEY_PASSWORD` for plugin signing) are configured in repository secrets.
 
 ## License
 

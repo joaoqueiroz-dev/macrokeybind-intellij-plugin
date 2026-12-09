@@ -2,12 +2,15 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -22,21 +25,57 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify, test, and build plugin
-        run: ./gradlew verifyPluginProjectConfiguration test verifyPlugin buildPlugin --no-daemon
+      - name: Detect plugin version and release state
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' build.gradle.kts | head -n 1)
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine version from build.gradle.kts" >&2
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify configuration, run tests, and build plugin
+        run: ./gradlew verifyPluginProjectConfiguration test buildPlugin --no-daemon
+
+      - name: Upload plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macrokeybind-intellij-${{ steps.version.outputs.version }}
+          path: build/distributions/*.zip
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_EXISTS: ${{ steps.version.outputs.release_exists }}
+        run: |
+          git tag -f "$TAG" "${GITHUB_SHA}"
+          git push -f origin "refs/tags/${TAG}"
+
+          if [ "$RELEASE_EXISTS" = "true" ]; then
+            gh release upload "$TAG" build/distributions/*.zip --clobber
+          else
+            gh release create "$TAG" build/distributions/*.zip \
+              --title "MacroKeybind Mod Support ${TAG}" \
+              --generate-notes \
+              --latest
+          fi
 
       - name: Publish to JetBrains Marketplace
-        if: ${{ secrets.PUBLISH_TOKEN != '' }}
+        if: ${{ steps.version.outputs.release_exists == 'false' && secrets.PUBLISH_TOKEN != '' }}
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
         run: ./gradlew publishPlugin --no-daemon
-
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: build/distributions/*.zip
