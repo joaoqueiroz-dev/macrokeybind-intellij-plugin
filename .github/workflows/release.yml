@@ -72,10 +72,15 @@ jobs:
           fi
 
       - name: Publish to JetBrains Marketplace
-        if: ${{ steps.version.outputs.release_exists == 'false' && secrets.PUBLISH_TOKEN != '' }}
+        if: steps.version.outputs.release_exists == 'false'
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-        run: ./gradlew publishPlugin --no-daemon
+        run: |
+          if [ -n "$PUBLISH_TOKEN" ]; then
+            ./gradlew publishPlugin --no-daemon
+          else
+            echo "PUBLISH_TOKEN secret not set; skipping JetBrains Marketplace publish."
+          fi
