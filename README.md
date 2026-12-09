@@ -1,49 +1,61 @@
-# MacroKeybind Mod Support (IntelliJ IDEA)
+# MacroKeybind Mod Support
 
-Plugin para **IntelliJ IDEA** e demais IDEs JetBrains (**2024.3+**) com suporte completo à linguagem de scripts do **Macro / Keybind Mod** (Mumfrey) para Minecraft **1.5.2**, **1.8** e **1.12.2**, compatível com arquivos **`.txt`** (usados diretamente pelo mod no Minecraft) e **`.mkb`**.
+Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing full language support for **Minecraft Macro / Keybind Mod** (Mumfrey) scripts (`.txt` and `.mkb`), covering Minecraft **1.5.2**, **1.8**, and **1.12.2**.
 
-## Recursos incluídos
+## Features
 
-- **Suporte nativo a `.txt` e `.mkb`:**
-  - **Detecção automática de `.txt`:** arquivos `.txt` que contenham `$${` ou estejam dentro de uma pasta `macros/` (ex.: `.minecraft/liteconfig/common/macros/`) são reconhecidos automaticamente como scripts MacroKeybind, sem afetar arquivos `.txt` comuns do projeto (inclusive ao abrir, criar ou colar `$${` em um `.txt` aberto).
-  - **Alternância manual:** clique com o botão direito em qualquer `.txt` (no editor ou na árvore de arquivos) e escolha **Treat as MacroKeybind Script** / **Reset to Plain Text (.txt)**.
-  - **Menu New → MacroKeybind Script:** cria novos scripts `.txt` (ou `.mkb`) prontos a partir de templates (*Macro script*, *Toggle loop macro*, *Chat event macro*).
-- **Syntax Highlighting & Cores do Minecraft:**
-  - Destaque configurável em *Settings → Editor → Color Scheme → MacroKeybind*.
-  - Colorização inline de códigos de cor e formatação do Minecraft (`&0`–`&f`, `§0`–`§f`, `&l`, `&o`, `&n`, `&m`, `&k`, `&r`) dentro de strings e argumentos sem aspas em comandos como `LOG(...)` e `ECHO(...)`.
-  - Preview estilo chat do Minecraft ao passar o cursor (`Ctrl+Q`) sobre textos coloridos.
-- **Autocomplete contextual:**
-  - Comandos e estruturas de controle com assinatura, versão mínima e inserção automática de `()`.
-  - Variáveis de ambiente e variáveis declaradas no arquivo (inclusive dentro de `%...%` e strings como `"%HEA..."`).
-  - Códigos de cor ao digitar `&` ou `§` (com quadradinho colorido), iteradores em `FOREACH(...)`, controles em `KEY`/`KEYDOWN(...)` e parâmetros `$$`.
-- **Auto-formatação e Code Style (`Ctrl+Alt+L`):**
-  - Indentação automática de blocos (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), quebra automática de linhas após `;` e entre comandos consecutivos, e configuração em *Settings → Editor → Code Style → MacroKeybind*.
-- **Documentação rápida (`Ctrl+Q`) e validação de versão:**
-  - Em *Settings → Languages & Frameworks → MacroKeybind*, configure a versão alvo (**All**, **1.5.2**, **1.8** ou **1.12.2**), visualização de cores do Minecraft e detecção automática de `.txt`.
+- **Native `.txt` and `.mkb` support:**
+  - **Automatic `.txt` detection:** `.txt` files containing `$${` or located inside a `macros/` folder (e.g., `.minecraft/liteconfig/common/macros/`) are automatically recognized as MacroKeybind scripts without affecting ordinary `.txt` project files — including when opening, creating, or pasting `$${` into an open `.txt` file.
+  - **Manual toggle:** right-click any `.txt` file (in the editor or Project view) and choose **Treat as MacroKeybind Script** / **Reset to Plain Text (.txt)**.
+  - **New → MacroKeybind Script:** create ready-to-use `.txt` or `.mkb` scripts from templates (*Macro script*, *Toggle loop macro*, *Chat event macro*).
+- **Syntax Highlighting & Minecraft Chat Colors:**
+  - Customizable under *Settings → Editor → Color Scheme → MacroKeybind*.
+  - Inline rendering of Minecraft color and formatting codes (`&0`–`&f`, `§0`–`§f`, `&l`, `&o`, `&n`, `&m`, `&k`, `&r`) inside quoted strings and unquoted arguments in commands such as `LOG(...)` and `ECHO(...)`.
+  - Live Minecraft chat preview on Quick Documentation (`Ctrl+Q` / hover) over colored text.
+- **Context-Aware Autocomplete:**
+  - Built-in commands and control-flow keywords with signatures, version badges, and automatic `()` insertion.
+  - Environment variables and script-declared variables (including inside `%...%` and strings such as `"%HEA..."`).
+  - Color codes when typing `&` or `§` (with color swatches), `FOREACH(...)` iterators, `KEY`/`KEYDOWN(...)` controls, and `$$` interactive parameters.
+- **Auto-Formatting, Code Folding & Brace Matching (`Ctrl+Alt+L`):**
+  - Automatic block indentation (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), line breaks after `;` and between consecutive commands, code folding, and delimiter matching (`$${ }$$`, `()`, `[]`), configurable under *Settings → Editor → Code Style → MacroKeybind*.
+- **Quick Documentation & Version Validation:**
+  - Command signatures, descriptions, usage examples, unclosed-block error diagnostics, and target Minecraft version compatibility warnings.
 
-## Como executar, testar e verificar
+## Installation
 
-> Requer JDK 21 configurado.
+- **JetBrains Marketplace:** open *Settings → Plugins → Marketplace*, search for **MacroKeybind Mod Support**, and click **Install**.
+- **Manual installation:** download the `.zip` archive from GitHub Releases (or build it locally with `buildPlugin`), then go to *Settings → Plugins → ⚙️ → Install Plugin from Disk...* and select the `.zip` file.
 
-```powershell
-# Rodar testes e checar configuração do plugin
-.\gradlew.bat verifyPluginProjectConfiguration test
+## Configuration
 
-# Executar o IntelliJ Plugin Verifier oficial (compatibilidade 2024.3+)
-.\gradlew.bat verifyPlugin
+- **Language settings:** *Settings → Languages & Frameworks → MacroKeybind* — configure the target Minecraft version (**All**, **1.5.2**, **1.8**, or **1.12.2**), unknown command warnings, Minecraft color rendering, and automatic `.txt` detection.
+- **Appearance & formatting:** *Settings → Editor → Color Scheme → MacroKeybind* and *Settings → Editor → Code Style → MacroKeybind*.
 
-# Abrir uma instância sandbox do IntelliJ com o plugin carregado
-.\gradlew.bat runIde
+## Development & Verification
 
-# Gerar o pacote instalável (.zip) em build/distributions/
-.\gradlew.bat buildPlugin
+> Requires **JDK 21**.
+
+```bash
+# Run tests and verify plugin project configuration
+./gradlew verifyPluginProjectConfiguration test
+
+# Run the official IntelliJ Plugin Verifier (2024.3+ compatibility)
+./gradlew verifyPlugin
+
+# Launch a sandbox IntelliJ IDEA instance with the plugin loaded
+./gradlew runIde
+
+# Build the installable plugin archive (.zip) in build/distributions/
+./gradlew buildPlugin
 ```
 
-## Publicação (JetBrains Marketplace & GitHub Releases)
+On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 
-* O workflow [ci.yml](.github/workflows/ci.yml) valida testes e build a cada `push` ou `pull_request` na branch `main`.
-* O workflow [release.yml](.github/workflows/release.yml) é disparado ao enviar uma tag `v*` (ex.: `v1.0.0`), gerando o GitHub Release com o `.zip` anexado e publicando no JetBrains Marketplace caso os secrets `PUBLISH_TOKEN` (e opcionalmente `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, `PRIVATE_KEY_PASSWORD` para assinatura) estejam configurados no repositório.
+## CI/CD & Publishing
 
-## Licença
+- [ci.yml](.github/workflows/ci.yml) runs tests and builds the plugin on every `push` or `pull_request` targeting `main`.
+- [release.yml](.github/workflows/release.yml) runs when pushing a `v*` tag (e.g., `v1.0.0`), creating a GitHub Release with the `.zip` artifact attached and publishing to JetBrains Marketplace when `PUBLISH_TOKEN` (and optionally `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, and `PRIVATE_KEY_PASSWORD` for plugin signing) are configured in repository secrets.
 
-Distribuído sob a licença [MIT](LICENSE).
+## License
+
+Distributed under the [MIT License](LICENSE).
