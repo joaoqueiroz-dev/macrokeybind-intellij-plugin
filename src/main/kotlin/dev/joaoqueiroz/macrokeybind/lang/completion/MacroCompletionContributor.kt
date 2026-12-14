@@ -1,5 +1,6 @@
 package dev.joaoqueiroz.macrokeybind.lang.completion
 
+import com.intellij.codeInsight.AutoPopupController
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionProvider
@@ -21,8 +22,10 @@ import dev.joaoqueiroz.macrokeybind.lang.MacroIcons
 import dev.joaoqueiroz.macrokeybind.lang.MacroLanguage
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroCommandSpec
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersion
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
 import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
+import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftItems
 import dev.joaoqueiroz.macrokeybind.lang.model.TargetVersion
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroAssignment
@@ -123,14 +126,42 @@ class MacroCompletionContributor : CompletionContributor() {
                 }
             }
 
+            val argList = PsiTreeUtil.getParentOfType(position, MacroArgumentList::class.java)
+            val argIndex = if (argList != null) argumentIndex(argList, offset) else -1
+
+            // 3. Minecraft items inside PICK, GETSLOT, CRAFT, GETITEMINFO, ACHIEVEMENTGET, TOAST (quoted or unquoted)
+            if (argList != null && argIndex >= 0) {
+                val parentCall = argList.parent as? MacroCommandCall
+                val cmdName = parentCall?.commandName?.uppercase()
+                val varPrefixInLine = if (!inString) VAR_PREFIX_REGEX.find(linePrefix) else null
+                if (cmdName != null && MinecraftItems.isItemArgument(cmdName, argIndex) && varPrefixInLine == null) {
+                    val stringLiteral = PsiTreeUtil.getParentOfType(position, MacroStringLiteral::class.java, false)
+                    val itemPrefix = if (inString) {
+                        if (stringLiteral != null && stringLiteral.textRange.startOffset < offset) {
+                            docText.subSequence(stringLiteral.textRange.startOffset + 1, offset).toString()
+                        } else {
+                            val openQuote = linePrefix.lastIndexOf('"')
+                            if (openQuote >= 0) linePrefix.substring(openQuote + 1) else ""
+                        }
+                    } else {
+                        ITEM_UNQUOTED_PREFIX_REGEX.find(linePrefix)?.groupValues?.get(1) ?: ""
+                    }
+                    val itemResult = result.withPrefixMatcher(itemPrefix)
+                    addMinecraftItemCompletions(itemResult, targetVersion)
+                    if (!inString) {
+                        addUserVarCompletions(itemResult, file, appendClosingPercent = false)
+                    }
+                    return
+                }
+            }
+
             // Do not suggest commands/keywords inside plain string literal text
             if (tt == MacroTypes.STRING_TEXT || tt == MacroTypes.STRING_OPEN || tt == MacroTypes.STRING_ESCAPE) {
                 return
             }
 
-            // 3. Inside FOREACH(<caret>) first argument -> iterators
-            val argList = PsiTreeUtil.getParentOfType(position, MacroArgumentList::class.java)
-            if (argList != null && isFirstArgument(argList, offset)) {
+            // 4. Inside FOREACH(<caret>) / KEY(<caret>) first argument -> iterators or control keys
+            if (argList != null && argIndex == 0) {
                 val parent = argList.parent
                 if (parent is MacroForBlock && parent.firstChild?.text?.equals("FOREACH", ignoreCase = true) == true) {
                     for (iter in MacroRegistry.iterators) {
@@ -201,6 +232,33 @@ class MacroCompletionContributor : CompletionContributor() {
                 ctx.editor.caretModel.moveToOffset(tail + 1)
             } else {
                 ctx.editor.caretModel.moveToOffset(tail + 1)
+            }
+            if (cmd.takesArguments) {
+                AutoPopupController.getInstance(ctx.project).autoPopupParameterInfo(ctx.editor, null)
+            }
+        }
+
+        private fun addMinecraftItemCompletions(result: CompletionResultSet, targetVersion: TargetVersion) {
+            val useLegacyIds = targetVersion == TargetVersion.V1_5_2
+            for (item in MinecraftItems.allItems) {
+                if (useLegacyIds && MacroVersion.V1_5_2 !in item.versions) continue
+
+                val compatible = targetVersion.supports(item.versions)
+                val primary = if (useLegacyIds) item.legacyId else item.qualifiedId
+                val altLookup = if (useLegacyIds) item.id else item.legacyId
+                val tail = if (useLegacyIds) {
+                    "  ${item.displayName} (${item.id})"
+                } else {
+                    "  ${item.displayName} (#${item.legacyId})"
+                }
+                val builder = LookupElementBuilder.create(primary)
+                    .withLookupString(altLookup)
+                    .withLookupString(item.displayName)
+                    .withTailText(tail, true)
+                    .withTypeText(MacroVersionSets.formatVersions(item.versions), true)
+                    .withIcon(AllIcons.Nodes.PpLib)
+                    .withCaseSensitivity(false)
+                result.addElement(PrioritizedLookupElement.withPriority(builder, if (compatible) 100.0 else 20.0))
             }
         }
 
@@ -285,11 +343,37 @@ class MacroCompletionContributor : CompletionContributor() {
             return result
         }
 
-        private fun isFirstArgument(argList: MacroArgumentList, offset: Int): Boolean {
+        private fun argumentIndex(argList: MacroArgumentList, offset: Int): Int {
             val start = argList.textRange.startOffset
-            if (offset <= start) return false
-            val textBefore = argList.containingFile.text.substring(start, minOf(offset, argList.containingFile.textLength))
-            return !textBefore.contains(',')
+            if (offset <= start) return -1
+            val text = argList.containingFile.text
+            val limit = minOf(offset, text.length)
+            var count = 0
+            var inStr = false
+            var escaped = false
+            var parenDepth = 0
+            for (i in (start + 1) until limit) {
+                val c = text[i]
+                if (escaped) {
+                    escaped = false
+                    continue
+                }
+                if (inStr) {
+                    when (c) {
+                        '\\' -> escaped = true
+                        '"' -> inStr = false
+                        '\n', '\r' -> inStr = false
+                    }
+                    continue
+                }
+                when (c) {
+                    '"' -> inStr = true
+                    '(' -> parenDepth++
+                    ')' -> if (parenDepth > 0) parenDepth--
+                    ',' -> if (parenDepth == 0) count++
+                }
+            }
+            return count
         }
 
         private fun findLineStart(chars: CharSequence, offset: Int): Int {
@@ -306,6 +390,7 @@ class MacroCompletionContributor : CompletionContributor() {
         private val PARAM_PREFIX_REGEX = Regex("""(\$\$[?a-zA-Z0-9_!:\[\]<]*)$""")
         private val COLOR_CODE_PREFIX_REGEX = Regex("""([&§][0-9a-fk-orA-FK-OR]?)$""")
         private val VAR_PREFIX_REGEX = Regex("""([@#&]+[A-Za-z0-9_]*)$""")
+        private val ITEM_UNQUOTED_PREFIX_REGEX = Regex("""([A-Za-z0-9_:]*)$""")
         private val CONTROL_KEY_COMMANDS = setOf("KEY", "KEYDOWN", "KEYUP", "TOGGLEKEY")
     }
 }

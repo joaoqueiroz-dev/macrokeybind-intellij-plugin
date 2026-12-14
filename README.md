@@ -11,13 +11,17 @@ Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing fu
 - **Syntax Highlighting & Minecraft Chat Colors:**
   - Customizable under *Settings → Editor → Color Scheme → MacroKeybind*.
   - Inline rendering of Minecraft color and formatting codes (`&0`–`&f`, `§0`–`§f`, `&l`, `&o`, `&n`, `&m`, `&k`, `&r`) inside quoted strings and unquoted arguments in commands such as `LOG(...)` and `ECHO(...)`.
-  - Live Minecraft chat preview on Quick Documentation (`Ctrl+Q` / hover) over colored text.
-- **Context-Aware Autocomplete:**
+  - Clickable color swatches in the editor gutter with live Minecraft chat preview tooltips, quick-doc preview (`Ctrl+Q` / hover), and a visual `Alt+Enter` color & formatting picker.
+- **Context-Aware Autocomplete & Live Templates:**
   - Built-in commands and control-flow keywords with signatures, version badges, and automatic `()` insertion.
   - Environment variables and script-declared variables (including inside `%...%` and strings such as `"%HEA..."`).
+  - Version-aware Minecraft item IDs inside `PICK`, `GETSLOT`, `CRAFT`, `CRAFTANDWAIT`, `GETITEMINFO`, `ACHIEVEMENTGET`, and `TOAST` (numeric IDs in `1.5.2`, string IDs in `1.8` / `1.12.2`).
   - Color codes when typing `&` or `§` (with color swatches), `FOREACH(...)` iterators, `KEY`/`KEYDOWN(...)` controls, and `$$` interactive parameters.
-- **Auto-Formatting, Code Folding & Brace Matching (`Ctrl+Alt+L`):**
+  - 12 built-in Live Templates (`script`, `toggle`, `loop`, `forinv`, `foreach`, `if`, `ifelse`, `ifhp`, `ifdur`, `chat`, `unsafe`, `logc`).
+- **Parameter Info, Auto-Formatting & One-Line Export (`Ctrl+P` / `Ctrl+Alt+L`):**
+  - Parameter hints highlighting the active argument inside commands and control-flow headers.
   - Automatic block indentation (`$${ }$$`, `IF`/`ENDIF`, `DO`/`LOOP`/`WHILE`/`UNTIL`, `FOR`/`NEXT`, `UNSAFE`/`ENDUNSAFE`), line breaks after `;` and between consecutive commands, code folding, and delimiter matching (`$${ }$$`, `()`, `[]`), configurable under *Settings → Editor → Code Style → MacroKeybind*.
+  - **Copy as One-Line Macro** action to minify multi-line scripts into a compact single-line `$${...}$$` macro for in-game keybindings.
 - **Quick Documentation & Version Validation:**
   - Command signatures, descriptions, usage examples, unclosed-block error diagnostics, and target Minecraft version compatibility warnings.
 

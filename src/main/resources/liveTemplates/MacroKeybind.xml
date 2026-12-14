@@ -1,0 +1,141 @@
+<templateSet group="MacroKeybind">
+    <template name="script"
+              value="$$$${&#10;    $END$&#10;}$$$$"
+              description="Wrap script in $${ ... }$$ delimiters"
+              toReformat="true"
+              toShortenFQNames="false">
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="toggle"
+              value="$$$${&#10;    IF(@$FLAG$)&#10;        UNSET(@$FLAG$)&#10;        LOG(&amp;8[&amp;a&amp;l$LABEL$&amp;8] &amp;cStopped)&#10;        STOP()&#10;    ELSE&#10;        SET(@$FLAG$, true)&#10;        LOG(&amp;8[&amp;a&amp;l$LABEL$&amp;8] &amp;aStarted)&#10;        DO&#10;            $END$&#10;            WAIT($DELAY$)&#10;        LOOP&#10;    ENDIF&#10;}$$$$"
+              description="Toggleable infinite loop macro with status log"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="FLAG" expression="&quot;macro_active&quot;" defaultValue="&quot;macro_active&quot;" alwaysStopAt="true"/>
+        <variable name="LABEL" expression="&quot;Macro&quot;" defaultValue="&quot;Macro&quot;" alwaysStopAt="true"/>
+        <variable name="DELAY" expression="&quot;100ms&quot;" defaultValue="&quot;100ms&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="loop"
+              value="DO($COUNT$)&#10;    $END$&#10;    WAIT($DELAY$)&#10;LOOP"
+              description="DO ... LOOP block with wait delay"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="COUNT" expression="&quot;10&quot;" defaultValue="&quot;10&quot;" alwaysStopAt="true"/>
+        <variable name="DELAY" expression="&quot;100ms&quot;" defaultValue="&quot;100ms&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="forinv"
+              value="FOR(#slot, $START$, $END_SLOT$)&#10;    SLOTCLICK(%#slot%, $BUTTON$, true)&#10;    WAIT($DELAY$)&#10;    $END$&#10;NEXT"
+              description="Iterate over inventory slots (9..35) with SLOTCLICK"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="START" expression="&quot;9&quot;" defaultValue="&quot;9&quot;" alwaysStopAt="true"/>
+        <variable name="END_SLOT" expression="&quot;35&quot;" defaultValue="&quot;35&quot;" alwaysStopAt="true"/>
+        <variable name="BUTTON" expression="&quot;0&quot;" defaultValue="&quot;0&quot;" alwaysStopAt="true"/>
+        <variable name="DELAY" expression="&quot;50ms&quot;" defaultValue="&quot;50ms&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="foreach"
+              value="FOREACH($ITERATOR$)&#10;    $END$&#10;NEXT"
+              description="FOREACH iterator loop"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="ITERATOR" expression="&quot;players&quot;" defaultValue="&quot;players&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="if"
+              value="IF($COND$)&#10;    $END$&#10;ENDIF"
+              description="IF ... ENDIF conditional block"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="COND" expression="&quot;HEALTH &lt; 10&quot;" defaultValue="&quot;HEALTH &lt; 10&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="ifelse"
+              value="IF($COND$)&#10;    $END$&#10;ELSE&#10;    &#10;ENDIF"
+              description="IF ... ELSE ... ENDIF conditional block"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="COND" expression="&quot;@active&quot;" defaultValue="&quot;@active&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="ifhp"
+              value="IF(HEALTH &lt; $THRESHOLD$)&#10;    ECHO(&quot;$CMD$&quot;)&#10;    WAIT($DELAY$)&#10;    $END$&#10;ENDIF"
+              description="Low-health guard executing a server command"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="THRESHOLD" expression="&quot;10&quot;" defaultValue="&quot;10&quot;" alwaysStopAt="true"/>
+        <variable name="CMD" expression="&quot;/heal&quot;" defaultValue="&quot;/heal&quot;" alwaysStopAt="true"/>
+        <variable name="DELAY" expression="&quot;500ms&quot;" defaultValue="&quot;500ms&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="ifdur"
+              value="IF(DURABILITY &lt; $THRESHOLD$)&#10;    LOG(&amp;8[&amp;a&amp;lMacro&amp;8] &amp;6Low durability!)&#10;    STOP()&#10;    $END$&#10;ENDIF"
+              description="Held item durability guard"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="THRESHOLD" expression="&quot;20&quot;" defaultValue="&quot;20&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="chat"
+              value="IFMATCHES(%CHATCLEAN%, &quot;$PATTERN$&quot;)&#10;    $END$&#10;ENDIF"
+              description="Match incoming chat message with regex"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="PATTERN" expression="&quot;^\\[Server\\] (.+)$&quot;" defaultValue="&quot;^\\[Server\\] (.+)$&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="unsafe"
+              value="UNSAFE($TICKS$)&#10;    $END$&#10;ENDUNSAFE"
+              description="UNSAFE block for synchronous tick execution"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="TICKS" expression="&quot;100&quot;" defaultValue="&quot;100&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+
+    <template name="logc"
+              value="LOG(&amp;8[&amp;a&amp;l$TAG$&amp;8] &amp;7$MSG$)$END$"
+              description="Colored local chat LOG statement"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="TAG" expression="&quot;Macro&quot;" defaultValue="&quot;Macro&quot;" alwaysStopAt="true"/>
+        <variable name="MSG" expression="&quot;Done!&quot;" defaultValue="&quot;Done!&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="MACROKEYBIND" value="true"/>
+        </context>
+    </template>
+</templateSet>

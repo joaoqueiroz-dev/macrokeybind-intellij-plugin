@@ -2,6 +2,18 @@
 
 All notable changes to **MacroKeybind Mod Support** will be documented in this file.
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- **Parameter Info (`Ctrl+P`):** live parameter hints with active parameter highlighting inside built-in commands and control blocks (`IF`, `DO`, `FOR`, `FOREACH`, `UNSAFE`).
+- **Live Templates:** 12 snippets under the `MacroKeybind` context (`script`, `toggle`, `loop`, `forinv`, `foreach`, `if`, `ifelse`, `ifhp`, `ifdur`, `chat`, `unsafe`, `logc`).
+- **Minecraft Item Autocomplete:** version-aware item suggestions inside `PICK`, `GETSLOT`, `CRAFT`, `CRAFTANDWAIT`, `GETITEMINFO`, `ACHIEVEMENTGET`, and `TOAST` (numeric legacy IDs for `1.5.2`, string IDs for `1.8` and `1.12.2`).
+- **Copy as One-Line Macro:** right-click/edit action that strips comments, collapses newlines into `;` statement separators, and copies a ready-to-paste `$${...}$$` macro.
+- **Visual Color Preview & Selector:** clickable gutter color swatches with live Minecraft chat preview tooltips and an `Alt+Enter` visual color & formatting picker.
+
+### Changed
+- Replaced deprecated `DaemonCodeAnalyzer.restart(PsiFile)` call with `DaemonCodeAnalyzer.settingsChanged()` for zero Plugin Verifier warnings.
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

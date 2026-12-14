@@ -8,15 +8,25 @@
         Features:
         <ul>
             <li><b>Native <code>.txt</code> &amp; <code>.mkb</code> support:</b> automatically detects <code>.txt</code> scripts containing <code>$${</code> or located inside <code>macros/</code> folders, plus a right-click context toggle (<i>Treat as MacroKeybind Script</i>)</li>
-            <li><b>Syntax highlighting &amp; Minecraft chat colors:</b> customizable Color Scheme plus inline color &amp; formatting rendering (<code>&amp;0</code>–<code>&amp;f</code>, <code>§0</code>–<code>§f</code>, <code>&amp;l</code>, <code>&amp;o</code>, <code>&amp;n</code>, <code>&amp;m</code>, <code>&amp;r</code>) in both quoted strings and unquoted <code>LOG()</code>/<code>ECHO()</code> calls</li>
-            <li><b>Context-aware autocomplete:</b> built-in commands, environment variables, script variables, <code>FOREACH</code> iterators, control keys, <code>$$</code> parameters, and color codes with swatches</li>
+            <li><b>Syntax highlighting &amp; Minecraft chat colors:</b> customizable Color Scheme plus inline color &amp; formatting rendering (<code>&amp;0</code>–<code>&amp;f</code>, <code>§0</code>–<code>§f</code>, <code>&amp;l</code>, <code>&amp;o</code>, <code>&amp;n</code>, <code>&amp;m</code>, <code>&amp;r</code>) in both quoted strings and unquoted <code>LOG()</code>/<code>ECHO()</code> calls, clickable gutter swatches with live chat preview, and visual color picker (<code>Alt+Enter</code>)</li>
+            <li><b>Context-aware autocomplete:</b> built-in commands, environment variables, script variables, version-aware Minecraft items in <code>PICK</code>/<code>GETSLOT</code>/<code>CRAFT</code>, <code>FOREACH</code> iterators, control keys, <code>$$</code> parameters, and color codes with swatches</li>
+            <li><b>Parameter info &amp; live templates:</b> live parameter hints (<code>Ctrl+P</code>) inside command calls and control blocks, plus 12 ready-to-use Live Templates (<code>script</code>, <code>toggle</code>, <code>loop</code>, <code>forinv</code>, <code>ifhp</code>, etc.)</li>
             <li><b>Quick documentation (Ctrl+Q / hover):</b> command signatures, examples, supported Minecraft versions, and live Minecraft chat preview</li>
-            <li><b>Auto-formatting &amp; validation:</b> smart indentation, semicolon line breaking, code folding, brace matching (<code>$${ }$$</code>, <code>()</code>, <code>[]</code>), unclosed block errors, and version compatibility diagnostics</li>
+            <li><b>Auto-formatting, validation &amp; one-line export:</b> smart indentation, semicolon line breaking, code folding, brace matching (<code>$${ }$$</code>, <code>()</code>, <code>[]</code>), unclosed block errors, version compatibility diagnostics, and <i>Copy as One-Line Macro</i></li>
             <li><b>New script templates:</b> create ready-to-use <code>.txt</code> or <code>.mkb</code> scripts from <i>New → MacroKeybind Script</i></li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.1.0</h3>
+        <ul>
+            <li>Added Parameter Info hints (<code>Ctrl+P</code>) for all built-in commands and control-flow blocks</li>
+            <li>Added 12 MacroKeybind Live Templates (<code>script</code>, <code>toggle</code>, <code>loop</code>, <code>forinv</code>, <code>foreach</code>, <code>if</code>, <code>ifelse</code>, <code>ifhp</code>, <code>ifdur</code>, <code>chat</code>, <code>unsafe</code>, <code>logc</code>)</li>
+            <li>Added version-aware Minecraft item autocomplete inside <code>PICK</code>, <code>GETSLOT</code>, <code>CRAFT</code>, <code>CRAFTANDWAIT</code>, <code>GETITEMINFO</code>, <code>ACHIEVEMENTGET</code>, and <code>TOAST</code> (numeric IDs for 1.5.2, string IDs for 1.8 and 1.12.2)</li>
+            <li>Added <i>Copy as One-Line Macro</i> action to minify scripts for in-game keybindings</li>
+            <li>Added clickable Minecraft color gutter swatches with live chat preview tooltips and a visual <code>Alt+Enter</code> color &amp; formatting picker</li>
+            <li>Removed deprecated <code>DaemonCodeAnalyzer.restart(PsiFile)</code> usage for zero Plugin Verifier warnings</li>
+        </ul>
         <h3>1.0.0</h3>
         <ul>
             <li>Initial public release supporting Minecraft Macro / Keybind Mod 1.5.2, 1.8, and 1.12.2</li>
@@ -72,6 +82,27 @@
                 language="MacroKeybind"
                 implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroBraceMatcher"/>
 
+        <codeInsight.parameterInfo
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroParameterInfoHandler"/>
+
+        <liveTemplateContext
+                contextId="MACROKEYBIND"
+                implementation="dev.joaoqueiroz.macrokeybind.lang.template.MacroTemplateContextType"/>
+
+        <defaultLiveTemplates file="/liveTemplates/MacroKeybind.xml"/>
+
+        <codeInsight.lineMarkerProvider
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.highlight.MacroColorLineMarkerProvider"/>
+
+        <intentionAction>
+            <language>MacroKeybind</language>
+            <className>dev.joaoqueiroz.macrokeybind.lang.highlight.MacroPickColorIntentionAction</className>
+            <category>MacroKeybind</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+
         <lang.foldingBuilder
                 language="MacroKeybind"
                 implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroFoldingBuilder"/>
@@ -114,6 +145,14 @@
                 description="Toggle MacroKeybind language support for this .txt file">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+
+        <action id="dev.joaoqueiroz.macrokeybind.actions.CopyOneLineMacroAction"
+                class="dev.joaoqueiroz.macrokeybind.actions.CopyOneLineMacroAction"
+                text="Copy as One-Line Macro"
+                description="Minify this MacroKeybind script into a single line and copy it to the clipboard">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="CutCopyPasteGroup" anchor="last"/>
         </action>
     </actions>
 </idea-plugin>

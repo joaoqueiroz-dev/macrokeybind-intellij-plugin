@@ -16,7 +16,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
-import com.intellij.psi.PsiManager
 import com.intellij.util.FileContentUtilCore
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroFile
 import java.util.concurrent.ConcurrentHashMap
@@ -88,10 +87,7 @@ class MacroTxtEditorListener : EditorFactoryListener {
                 }
             }
 
-            @Suppress("DEPRECATION")
-            PsiManager.getInstance(project).findFile(vFile)?.let { psiFile ->
-                DaemonCodeAnalyzer.getInstance(project).restart(psiFile)
-            }
+            DaemonCodeAnalyzer.getInstance(project).settingsChanged()
         }
     }
 }
