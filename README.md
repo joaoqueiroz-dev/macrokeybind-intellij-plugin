@@ -6,6 +6,8 @@
 
 Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing full language support for **Minecraft Macro / Keybind Mod** (Mumfrey) scripts (`.txt` and `.mkb`), covering Minecraft **1.5.2**, **1.8**, and **1.12.2**.
 
+![MacroKeybind Mod Support overview](docs/screenshots/overview.png)
+
 ## Features
 
 - **Native `.txt` and `.mkb` support:**
@@ -33,6 +35,20 @@ Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing fu
 - **Quick Documentation, Quick Fixes & Version Validation:**
   - Command signatures, descriptions, usage examples, argument count validation, unclosed-block error diagnostics, target Minecraft version compatibility warnings, and `Alt+Enter` Quick Fixes (close blocks, create include files, switch version, or replace version-specific commands).
   - Status Bar widget (`MacroKeybind: All / 1.5.2 / 1.8 / 1.12.2`) for one-click version switching directly from the editor.
+
+## Screenshots
+
+### Version-Aware Minecraft Item Autocomplete (`.txt` & `.mkb`)
+
+![Minecraft item completion](docs/screenshots/item-completion.png)
+
+### One-Line Export & Manual `.txt` Toggle
+
+![Copy as One-Line Macro and manual txt toggle](docs/screenshots/quick-actions.jpg)
+
+### New MacroKeybind Script Templates
+
+![New MacroKeybind Script modal](docs/screenshots/new-script-templates.png)
 
 ## Installation
 
