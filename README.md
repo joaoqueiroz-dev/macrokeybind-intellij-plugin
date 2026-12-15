@@ -44,7 +44,7 @@ Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing fu
 
 ### One-Line Export & Manual `.txt` Toggle
 
-![Copy as One-Line Macro and manual txt toggle](docs/screenshots/quick-actions.jpg)
+![Copy as One-Line Macro and manual txt toggle](docs/screenshots/quick-actions.png)
 
 ### New MacroKeybind Script Templates
 
