@@ -252,7 +252,8 @@ class MacroFormattingBlock(
             MacroTypes.DO_BLOCK,
             MacroTypes.FOR_BLOCK,
             MacroTypes.UNSAFE_BLOCK,
-            MacroTypes.FILE_INCLUDE
+            MacroTypes.FILE_INCLUDE,
+            MacroTypes.FILE_INCLUDE_DIRECTIVE
         )
         private val UNARY_PREDECESSORS: Set<IElementType> = setOf(
             MacroTypes.LPAREN,

@@ -9,12 +9,17 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.TokenType
+import dev.joaoqueiroz.macrokeybind.lang.editor.MacroParameterInfoHandler
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroCommandSpec
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroRegistry
+import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersion
 import dev.joaoqueiroz.macrokeybind.lang.model.MacroVersionSets
 import dev.joaoqueiroz.macrokeybind.lang.model.MinecraftColors
+import dev.joaoqueiroz.macrokeybind.lang.model.TargetVersion
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroDoBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroFileInclude
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroIfBlock
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroStringLiteral
@@ -44,11 +49,17 @@ class MacroAnnotator : Annotator, DumbAware {
                     }
                     if (!targetVersion.supports(spec.versions)) {
                         val supported = MacroVersionSets.formatVersions(spec.versions)
-                        holder.newAnnotation(
+                        val builder = holder.newAnnotation(
                             HighlightSeverity.WARNING,
                             "Command '${spec.name}' is not available in ${targetVersion.displayName} (supported: $supported)"
-                        ).range(nameElement).create()
+                        ).range(nameElement)
+                        findReplacementCommand(spec.name, targetVersion)?.let { replacement ->
+                            builder.withFix(ReplaceCommandQuickFix(nameElement, replacement))
+                        }
+                        builder.withFix(SwitchTargetVersionQuickFix(suggestTargetVersion(spec.versions)))
+                        builder.create()
                     }
+                    checkArgumentArity(element, nameElement, spec, holder)
                 } else if (settings.warnUnknownCommands) {
                     holder.newAnnotation(
                         HighlightSeverity.WEAK_WARNING,
@@ -66,7 +77,9 @@ class MacroAnnotator : Annotator, DumbAware {
                     holder.newAnnotation(
                         HighlightSeverity.ERROR,
                         "Unclosed IF block: missing ENDIF"
-                    ).range(anchor).create()
+                    ).range(anchor)
+                        .withFix(InsertClosingBlockQuickFix(element, "ENDIF"))
+                        .create()
                 }
             }
 
@@ -76,7 +89,9 @@ class MacroAnnotator : Annotator, DumbAware {
                     holder.newAnnotation(
                         HighlightSeverity.ERROR,
                         "Unclosed DO block: missing LOOP, WHILE, or UNTIL"
-                    ).range(anchor).create()
+                    ).range(anchor)
+                        .withFix(InsertClosingBlockQuickFix(element, "LOOP"))
+                        .create()
                 }
             }
 
@@ -86,7 +101,9 @@ class MacroAnnotator : Annotator, DumbAware {
                     holder.newAnnotation(
                         HighlightSeverity.ERROR,
                         "Unclosed ${element.firstChild?.text?.uppercase() ?: "FOR"} block: missing NEXT"
-                    ).range(anchor).create()
+                    ).range(anchor)
+                        .withFix(InsertClosingBlockQuickFix(element, "NEXT"))
+                        .create()
                 }
             }
 
@@ -96,7 +113,26 @@ class MacroAnnotator : Annotator, DumbAware {
                     holder.newAnnotation(
                         HighlightSeverity.ERROR,
                         "Unclosed UNSAFE block: missing ENDUNSAFE"
-                    ).range(anchor).create()
+                    ).range(anchor)
+                        .withFix(InsertClosingBlockQuickFix(element, "ENDUNSAFE"))
+                        .create()
+                }
+            }
+
+            is MacroFileInclude -> {
+                val path = element.includePath
+                val relRange = element.pathRangeInElement
+                if (path != null && relRange != null && element.reference?.resolve() == null) {
+                    val docRange = TextRange(
+                        element.textRange.startOffset + relRange.startOffset,
+                        element.textRange.startOffset + relRange.endOffset
+                    )
+                    holder.newAnnotation(
+                        HighlightSeverity.WARNING,
+                        "Unresolved macro include '$path'"
+                    ).range(docRange)
+                        .withFix(CreateMacroIncludeQuickFix(path))
+                        .create()
                 }
             }
 
@@ -132,7 +168,9 @@ class MacroAnnotator : Annotator, DumbAware {
                             holder.newAnnotation(
                                 HighlightSeverity.WARNING,
                                 "Environment variable '${envSpec.name}' is not available in ${targetVersion.displayName} (supported: $supported)"
-                            ).range(element).create()
+                            ).range(element)
+                                .withFix(SwitchTargetVersionQuickFix(suggestTargetVersion(envSpec.versions)))
+                                .create()
                         }
                     }
                 }
@@ -147,7 +185,9 @@ class MacroAnnotator : Annotator, DumbAware {
                         holder.newAnnotation(
                             HighlightSeverity.WARNING,
                             "Environment variable '${envSpec.name}' is not available in ${targetVersion.displayName} (supported: $supported)"
-                        ).range(element).create()
+                        ).range(element)
+                            .withFix(SwitchTargetVersionQuickFix(suggestTargetVersion(envSpec.versions)))
+                            .create()
                     }
                 }
             }
@@ -160,7 +200,9 @@ class MacroAnnotator : Annotator, DumbAware {
                     holder.newAnnotation(
                         HighlightSeverity.WARNING,
                         "Keyword '${cmdSpec.name}' is not available in ${targetVersion.displayName} (supported: $supported)"
-                    ).range(element).create()
+                    ).range(element)
+                        .withFix(SwitchTargetVersionQuickFix(suggestTargetVersion(cmdSpec.versions)))
+                        .create()
                 }
 
                 val parent = element.parent
@@ -344,6 +386,101 @@ class MacroAnnotator : Annotator, DumbAware {
                     .create()
             }
         }
+    }
+
+    private fun checkArgumentArity(
+        call: MacroCommandCall,
+        nameElement: PsiElement,
+        spec: MacroCommandSpec,
+        holder: AnnotationHolder
+    ) {
+        val params = MacroParameterInfoHandler.parseParameters(spec.signature)
+        val minArgs = if (spec.name == "LOG" || !spec.takesArguments) {
+            0
+        } else {
+            params.count { it.startsWith("<") }
+        }
+        val maxArgs = if (params.any { it.contains("...") } || spec.name in FREE_TEXT_COMMANDS) {
+            Int.MAX_VALUE
+        } else {
+            params.size
+        }
+
+        val argList = call.argumentList
+        val argCount = countArguments(argList)
+        val target = argList ?: nameElement
+
+        if (argCount < minArgs) {
+            holder.newAnnotation(
+                HighlightSeverity.WARNING,
+                "Command '${spec.name}' expects at least $minArgs argument(s): ${spec.signature}"
+            ).range(target).create()
+        } else if (argCount > maxArgs) {
+            holder.newAnnotation(
+                HighlightSeverity.WARNING,
+                "Too many arguments for '${spec.name}' (expected at most $maxArgs): ${spec.signature}"
+            ).range(target).create()
+        }
+    }
+
+    private fun countArguments(argList: MacroArgumentList?): Int {
+        if (argList == null) return 0
+        var hasContent = false
+        var commaCount = 0
+        var child = argList.firstChild
+        while (child != null) {
+            val tt = child.node.elementType
+            if (tt == MacroTypes.COMMA) {
+                commaCount++
+                hasContent = true
+            } else if (tt != MacroTypes.LPAREN &&
+                tt != MacroTypes.RPAREN &&
+                tt != TokenType.WHITE_SPACE &&
+                tt != MacroTypes.NEWLINE
+            ) {
+                hasContent = true
+            }
+            child = child.nextSibling
+        }
+        return if (!hasContent) 0 else commaCount + 1
+    }
+
+    private fun findReplacementCommand(commandName: String, targetVersion: TargetVersion): String? {
+        return when (targetVersion) {
+            TargetVersion.V1_12_2 -> when (commandName.uppercase()) {
+                "TEXTUREPACK" -> "RESOURCEPACKS"
+                "ACHIEVEMENTGET" -> "TOAST"
+                else -> null
+            }
+            TargetVersion.V1_5_2 -> when (commandName.uppercase()) {
+                "RESOURCEPACKS" -> "TEXTUREPACK"
+                "TOAST" -> "ACHIEVEMENTGET"
+                else -> null
+            }
+            TargetVersion.V1_8 -> when (commandName.uppercase()) {
+                "TOAST" -> "ACHIEVEMENTGET"
+                else -> null
+            }
+            TargetVersion.ALL -> null
+        }
+    }
+
+    private fun suggestTargetVersion(supported: Set<MacroVersion>): TargetVersion {
+        return if (supported.size == 1) {
+            when (supported.first()) {
+                MacroVersion.V1_5_2 -> TargetVersion.V1_5_2
+                MacroVersion.V1_8 -> TargetVersion.V1_8
+                MacroVersion.V1_12_2 -> TargetVersion.V1_12_2
+            }
+        } else {
+            TargetVersion.ALL
+        }
+    }
+
+    companion object {
+        private val FREE_TEXT_COMMANDS = setOf(
+            "LOG", "LOGTO", "ECHO", "MODIFY", "POPUPMESSAGE", "EXEC", "RUN", "BIND", "PROMPT", "TITLE", "TYPE"
+        )
     }
 
     private class ColorState {

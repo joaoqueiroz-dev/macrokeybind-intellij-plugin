@@ -10,6 +10,11 @@ All notable changes to **MacroKeybind Mod Support** will be documented in this f
 - **Minecraft Item Autocomplete:** version-aware item suggestions inside `PICK`, `GETSLOT`, `CRAFT`, `CRAFTANDWAIT`, `GETITEMINFO`, `ACHIEVEMENTGET`, and `TOAST` (numeric legacy IDs for `1.5.2`, string IDs for `1.8` and `1.12.2`).
 - **Copy as One-Line Macro:** right-click/edit action that strips comments, collapses newlines into `;` statement separators, and copies a ready-to-paste `$${...}$$` macro.
 - **Visual Color Preview & Selector:** clickable gutter color swatches with live Minecraft chat preview tooltips and an `Alt+Enter` visual color & formatting picker.
+- **Status Bar Target Version Widget:** one-click `MacroKeybind: <version>` selector in the IDE status bar to switch between `All`, `1.5.2`, `1.8`, and `1.12.2`.
+- **File Include Support (`$$<file>`):** `Ctrl+Click` navigation to referenced `.txt`/`.mkb` scripts, path autocomplete inside `$$<...>`, and *Create macro file* Quick Fix for missing includes.
+- **Smart Quick Fixes & Arity Validation:** argument count diagnostics for built-in commands plus `Alt+Enter` Quick Fixes to close unclosed blocks (`ENDIF`, `LOOP`, `NEXT`, `ENDUNSAFE`), swap version-specific commands (`TEXTUREPACK` ↔ `RESOURCEPACKS`, `ACHIEVEMENTGET` ↔ `TOAST`), or switch target Minecraft version.
+- **Variable Usages & Rename (`Shift+F6`):** highlights read/write occurrences under the caret and renames `@`/`#`/`&` variables cleanly across assignments, command calls, and `%...%` expansions.
+- **Structure View (`Alt+7`):** outline panel displaying includes, variables, and nested `IF`/`DO`/`FOR`/`UNSAFE` blocks.
 
 ### Changed
 - Replaced deprecated `DaemonCodeAnalyzer.restart(PsiFile)` call with `DaemonCodeAnalyzer.settingsChanged()` for zero Plugin Verifier warnings.

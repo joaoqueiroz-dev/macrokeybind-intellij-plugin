@@ -31,6 +31,7 @@ import dev.joaoqueiroz.macrokeybind.lang.psi.MacroArgumentList
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroAssignment
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroCommandCall
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroForBlock
+import dev.joaoqueiroz.macrokeybind.lang.psi.MacroIncludeResolver
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroStringLiteral
 import dev.joaoqueiroz.macrokeybind.lang.psi.MacroTypes
 import dev.joaoqueiroz.macrokeybind.settings.MacroSettings
@@ -71,6 +72,30 @@ class MacroCompletionContributor : CompletionContributor() {
                 val expResult = result.withPrefixMatcher(prefix)
                 addEnvVarCompletions(expResult, targetVersion, appendClosingPercent = true)
                 addUserVarCompletions(expResult, file, appendClosingPercent = true)
+                return
+            }
+
+            // 1b. File includes $$<file.txt> / $$<file.mkb>
+            val includeMatch = FILE_INCLUDE_PREFIX_REGEX.find(linePrefix)
+            if (includeMatch != null) {
+                val prefix = includeMatch.groupValues[1]
+                val incResult = result.withPrefixMatcher(prefix)
+                val candidates = MacroIncludeResolver.collectCandidatePaths(file)
+                for (path in candidates) {
+                    val elem = LookupElementBuilder.create(path)
+                        .withIcon(MacroIcons.FILE)
+                        .withTypeText("include", true)
+                        .withInsertHandler { insertCtx, _ ->
+                            val doc = insertCtx.document
+                            val tail = insertCtx.tailOffset
+                            val nextChar = if (tail < doc.textLength) doc.charsSequence[tail] else null
+                            if (nextChar != '>') {
+                                doc.insertString(tail, ">")
+                            }
+                            insertCtx.editor.caretModel.moveToOffset(tail + 1)
+                        }
+                    incResult.addElement(PrioritizedLookupElement.withPriority(elem, 100.0))
+                }
                 return
             }
 
@@ -387,6 +412,7 @@ class MacroCompletionContributor : CompletionContributor() {
 
     companion object {
         private val VAR_EXPANSION_PREFIX_REGEX = Regex("""%([@#&]?[A-Za-z0-9_]*)$""")
+        private val FILE_INCLUDE_PREFIX_REGEX = Regex("""\$\$<([^>\r\n]*)$""")
         private val PARAM_PREFIX_REGEX = Regex("""(\$\$[?a-zA-Z0-9_!:\[\]<]*)$""")
         private val COLOR_CODE_PREFIX_REGEX = Regex("""([&§][0-9a-fk-orA-FK-OR]?)$""")
         private val VAR_PREFIX_REGEX = Regex("""([@#&]+[A-Za-z0-9_]*)$""")

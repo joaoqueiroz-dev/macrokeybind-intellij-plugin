@@ -62,6 +62,7 @@ object MacroTypes {
     @JvmField val STRING_LITERAL = MacroElementType("STRING_LITERAL")
     @JvmField val VARIABLE_REF = MacroElementType("VARIABLE_REF")
     @JvmField val ARRAY_ACCESS = MacroElementType("ARRAY_ACCESS")
+    @JvmField val FILE_INCLUDE_DIRECTIVE = MacroElementType("FILE_INCLUDE_DIRECTIVE")
 
     @JvmField
     val COMMENTS = TokenSet.create(LINE_COMMENT, BLOCK_COMMENT)

@@ -43,7 +43,11 @@ class MacroParser : PsiParser {
         val tt = builder.tokenType ?: return
         when (tt) {
             MacroTypes.CONTROL_KEYWORD -> parseControlStatement(builder)
-            MacroTypes.FILE_INCLUDE -> builder.advanceLexer()
+            MacroTypes.FILE_INCLUDE -> {
+                val includeMarker = builder.mark()
+                builder.advanceLexer()
+                includeMarker.done(MacroTypes.FILE_INCLUDE_DIRECTIVE)
+            }
             MacroTypes.GLOBAL_VAR, MacroTypes.LOCAL_VAR -> parseVarStatement(builder)
             MacroTypes.IDENTIFIER -> parseIdentifierStatement(builder)
             MacroTypes.STRING_OPEN -> parseStringLiteral(builder)

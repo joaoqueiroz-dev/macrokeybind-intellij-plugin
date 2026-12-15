@@ -6,11 +6,11 @@ enum class MacroVersion(val label: String) {
     V1_12_2("1.12.2")
 }
 
-enum class TargetVersion(val displayName: String, val version: MacroVersion?) {
-    ALL("All (1.5.2 - 1.12.2)", null),
-    V1_5_2("Minecraft 1.5.2", MacroVersion.V1_5_2),
-    V1_8("Minecraft 1.8", MacroVersion.V1_8),
-    V1_12_2("Minecraft 1.12.2", MacroVersion.V1_12_2);
+enum class TargetVersion(val displayName: String, val version: MacroVersion?, val shortLabel: String) {
+    ALL("All (1.5.2 - 1.12.2)", null, "All"),
+    V1_5_2("Minecraft 1.5.2", MacroVersion.V1_5_2, "1.5.2"),
+    V1_8("Minecraft 1.8", MacroVersion.V1_8, "1.8"),
+    V1_12_2("Minecraft 1.12.2", MacroVersion.V1_12_2, "1.12.2");
 
     fun supports(versions: Set<MacroVersion>): Boolean =
         version == null || version in versions

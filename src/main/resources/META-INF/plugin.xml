@@ -9,8 +9,9 @@
         <ul>
             <li><b>Native <code>.txt</code> &amp; <code>.mkb</code> support:</b> automatically detects <code>.txt</code> scripts containing <code>$${</code> or located inside <code>macros/</code> folders, plus a right-click context toggle (<i>Treat as MacroKeybind Script</i>)</li>
             <li><b>Syntax highlighting &amp; Minecraft chat colors:</b> customizable Color Scheme plus inline color &amp; formatting rendering (<code>&amp;0</code>–<code>&amp;f</code>, <code>§0</code>–<code>§f</code>, <code>&amp;l</code>, <code>&amp;o</code>, <code>&amp;n</code>, <code>&amp;m</code>, <code>&amp;r</code>) in both quoted strings and unquoted <code>LOG()</code>/<code>ECHO()</code> calls, clickable gutter swatches with live chat preview, and visual color picker (<code>Alt+Enter</code>)</li>
-            <li><b>Context-aware autocomplete:</b> built-in commands, environment variables, script variables, version-aware Minecraft items in <code>PICK</code>/<code>GETSLOT</code>/<code>CRAFT</code>, <code>FOREACH</code> iterators, control keys, <code>$$</code> parameters, and color codes with swatches</li>
-            <li><b>Parameter info &amp; live templates:</b> live parameter hints (<code>Ctrl+P</code>) inside command calls and control blocks, plus 12 ready-to-use Live Templates (<code>script</code>, <code>toggle</code>, <code>loop</code>, <code>forinv</code>, <code>ifhp</code>, etc.)</li>
+            <li><b>Context-aware autocomplete:</b> built-in commands, environment variables, script variables, version-aware Minecraft items in <code>PICK</code>/<code>GETSLOT</code>/<code>CRAFT</code>, <code>$$&lt;...&gt;</code> file includes, <code>FOREACH</code> iterators, control keys, <code>$$</code> parameters, and color codes with swatches</li>
+            <li><b>Navigation, structure &amp; refactoring:</b> <code>Ctrl+Click</code> file include navigation (<code>$$&lt;file&gt;</code>), Structure View (<code>Alt+7</code>), variable usage highlighting, and file-wide variable Rename (<code>Shift+F6</code>)</li>
+            <li><b>Parameter info, quick fixes &amp; live templates:</b> live parameter hints (<code>Ctrl+P</code>), argument arity checks, <code>Alt+Enter</code> quick fixes (close blocks, create include files, replace version-specific commands), 12 Live Templates, and a Status Bar version switcher</li>
             <li><b>Quick documentation (Ctrl+Q / hover):</b> command signatures, examples, supported Minecraft versions, and live Minecraft chat preview</li>
             <li><b>Auto-formatting, validation &amp; one-line export:</b> smart indentation, semicolon line breaking, code folding, brace matching (<code>$${ }$$</code>, <code>()</code>, <code>[]</code>), unclosed block errors, version compatibility diagnostics, and <i>Copy as One-Line Macro</i></li>
             <li><b>New script templates:</b> create ready-to-use <code>.txt</code> or <code>.mkb</code> scripts from <i>New → MacroKeybind Script</i></li>
@@ -25,6 +26,11 @@
             <li>Added version-aware Minecraft item autocomplete inside <code>PICK</code>, <code>GETSLOT</code>, <code>CRAFT</code>, <code>CRAFTANDWAIT</code>, <code>GETITEMINFO</code>, <code>ACHIEVEMENTGET</code>, and <code>TOAST</code> (numeric IDs for 1.5.2, string IDs for 1.8 and 1.12.2)</li>
             <li>Added <i>Copy as One-Line Macro</i> action to minify scripts for in-game keybindings</li>
             <li>Added clickable Minecraft color gutter swatches with live chat preview tooltips and a visual <code>Alt+Enter</code> color &amp; formatting picker</li>
+            <li>Added a Status Bar target Minecraft version widget (<code>MacroKeybind: All / 1.5.2 / 1.8 / 1.12.2</code>) for one-click version switching</li>
+            <li>Added <code>Ctrl+Click</code> navigation, autocomplete, and <i>Create macro file</i> Quick Fix for <code>$$&lt;...&gt;</code> file includes</li>
+            <li>Added command argument arity validation and <code>Alt+Enter</code> Quick Fixes (close unclosed blocks, replace version-specific commands, switch target version)</li>
+            <li>Added variable usage highlighting (reads vs writes) and Rename (<code>Shift+F6</code>) across assignments, commands, and <code>%...%</code> expansions</li>
+            <li>Added Structure View (<code>Alt+7</code>) showing file includes, variables, and control-flow hierarchy</li>
             <li>Removed deprecated <code>DaemonCodeAnalyzer.restart(PsiFile)</code> usage for zero Plugin Verifier warnings</li>
         </ul>
         <h3>1.0.0</h3>
@@ -122,6 +128,20 @@
                 displayName="MacroKeybind"
                 parentId="language"
                 instance="dev.joaoqueiroz.macrokeybind.settings.MacroSettingsConfigurable"/>
+
+        <statusBarWidgetFactory
+                id="dev.joaoqueiroz.macrokeybind.versionWidget"
+                implementation="dev.joaoqueiroz.macrokeybind.settings.MacroVersionStatusBarWidgetFactory"/>
+
+        <highlightUsagesHandlerFactory
+                implementation="dev.joaoqueiroz.macrokeybind.lang.editor.MacroHighlightUsagesHandlerFactory"/>
+
+        <renameHandler
+                implementation="dev.joaoqueiroz.macrokeybind.lang.editor.MacroVariableRenameHandler"/>
+
+        <lang.psiStructureViewFactory
+                language="MacroKeybind"
+                implementationClass="dev.joaoqueiroz.macrokeybind.lang.editor.MacroStructureViewFactory"/>
 
         <internalFileTemplate name="MacroKeybind Script.txt"/>
         <internalFileTemplate name="MacroKeybind Toggle Loop.txt"/>
