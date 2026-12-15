@@ -1,5 +1,9 @@
 # MacroKeybind Mod Support
 
+[![JetBrains Marketplace Version](https://img.shields.io/jetbrains/plugin/v/37182-macrokeybind-mod-support)](https://plugins.jetbrains.com/plugin/37182-macrokeybind-mod-support)
+[![JetBrains Marketplace Downloads](https://img.shields.io/jetbrains/plugin/d/37182-macrokeybind-mod-support)](https://plugins.jetbrains.com/plugin/37182-macrokeybind-mod-support)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing full language support for **Minecraft Macro / Keybind Mod** (Mumfrey) scripts (`.txt` and `.mkb`), covering Minecraft **1.5.2**, **1.8**, and **1.12.2**.
 
 ## Features
@@ -32,7 +36,7 @@ Plugin for **IntelliJ IDEA** and other JetBrains IDEs (**2024.3+**) providing fu
 
 ## Installation
 
-- **JetBrains Marketplace:** open *Settings → Plugins → Marketplace*, search for **MacroKeybind Mod Support**, and click **Install**.
+- **[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37182-macrokeybind-mod-support):** open *Settings → Plugins → Marketplace*, search for **MacroKeybind Mod Support**, and click **Install** (or install directly from the Marketplace page).
 - **Manual installation:** download the `.zip` archive from GitHub Releases (or build it locally with `buildPlugin`), then go to *Settings → Plugins → ⚙️ → Install Plugin from Disk...* and select the `.zip` file.
 
 ## Configuration
